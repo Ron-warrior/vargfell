@@ -189,3 +189,33 @@ impl Qwen4Tokenizer {
         String::from_utf8_lossy(&b).into_owned()
     }
 }
+
+/// Incremental UTF-8 assembler for streaming token output.
+#[derive(Default)]
+pub struct Utf8Stream {
+    pending: Vec<u8>,
+}
+impl Utf8Stream {
+    pub fn push(&mut self, bytes: &[u8]) -> String {
+        self.pending.extend_from_slice(bytes);
+        match std::str::from_utf8(&self.pending) {
+            Ok(s) => {
+                let s = s.to_string();
+                self.pending.clear();
+                s
+            }
+            Err(e) => {
+                let ok = e.valid_up_to();
+                let s = String::from_utf8_lossy(&self.pending[..ok]).into_owned();
+                if e.error_len().is_some() {
+                    // invalid sequence: emit lossy and reset
+                    let s2 = String::from_utf8_lossy(&self.pending).into_owned();
+                    self.pending.clear();
+                    return s2;
+                }
+                self.pending.drain(..ok);
+                s
+            }
+        }
+    }
+}

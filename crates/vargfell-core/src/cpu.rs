@@ -1,7 +1,6 @@
 //! CPU topology for big.LITTLE phones. On the Snapdragon 8s Gen 3 (Poco F6)
 //! that is 1x Cortex-X4 + 4x Cortex-A720 ("big", compute) and 3x Cortex-A520
-//! ("little", I/O). Compute threads are kept on the big cores, the flash
-//! streaming threads on the little ones, so they never fight for a core.
+//! ("little"). Compute threads are kept on the big cores.
 //!
 //! The topology is built from the *possible* CPUs (/sys/devices/system/cpu/possible),
 //! not from available_parallelism(): Android may start a process inside a
@@ -19,7 +18,7 @@ pub struct Topology {
     pub allowed: Vec<usize>,
     /// allowed big cores (compute)
     pub big: Vec<usize>,
-    /// allowed little cores (I/O)
+    /// allowed little cores
     pub little: Vec<usize>,
     /// big cores of the SoC, allowed or not
     pub big_all: Vec<usize>,
@@ -165,11 +164,6 @@ pub fn pin_current_to_big() {
 pub fn pin_current_to_all() {
     if std::env::var_os("VARGFELL_NO_PIN").is_none() {
         pin(&topology().allowed);
-    }
-}
-pub fn pin_current_to_little() {
-    if std::env::var_os("VARGFELL_NO_PIN").is_none() {
-        pin(&topology().little);
     }
 }
 

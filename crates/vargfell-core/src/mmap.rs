@@ -67,7 +67,6 @@ impl Drop for Mmap {
 pub struct AlignedBuf {
     ptr: *mut u8,
     len: usize,
-    gpu: bool,
 }
 unsafe impl Send for AlignedBuf {}
 unsafe impl Sync for AlignedBuf {}
@@ -77,14 +76,10 @@ pub const BUF_ALIGN: usize = 65536;
 impl AlignedBuf {
     pub fn new(len: usize) -> AlignedBuf {
         let cap = len.div_ceil(BUF_ALIGN) * BUF_ALIGN;
-        // GPU-visible shared memory when the Adreno backend is on (zero-copy)
-        if let Some(p) = crate::gpu::alloc(cap.max(BUF_ALIGN), BUF_ALIGN) {
-            return AlignedBuf { ptr: p, len: cap.max(BUF_ALIGN), gpu: true };
-        }
         let layout = std::alloc::Layout::from_size_align(cap.max(BUF_ALIGN), BUF_ALIGN).unwrap();
         let ptr = unsafe { std::alloc::alloc(layout) };
         assert!(!ptr.is_null(), "out of memory allocating {len} bytes");
-        AlignedBuf { ptr, len: cap.max(BUF_ALIGN), gpu: false }
+        AlignedBuf { ptr, len: cap.max(BUF_ALIGN) }
     }
     pub fn as_ptr(&self) -> *const u8 {
         self.ptr
@@ -98,10 +93,6 @@ impl AlignedBuf {
 }
 impl Drop for AlignedBuf {
     fn drop(&mut self) {
-        if self.gpu {
-            crate::gpu::free(self.ptr);
-            return;
-        }
         let layout = std::alloc::Layout::from_size_align(self.len, BUF_ALIGN).unwrap();
         unsafe { std::alloc::dealloc(self.ptr, layout) }
     }
@@ -145,4 +136,9 @@ pub fn mem_available() -> Option<u64> {
         }
     }
     None
+}
+
+/// RAM for weights by default: MemAvailable minus `reserve` bytes.
+pub fn auto_budget(reserve: u64) -> u64 {
+    mem_available().unwrap_or(6 << 30).saturating_sub(reserve)
 }

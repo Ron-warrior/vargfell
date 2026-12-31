@@ -65,7 +65,7 @@ jobs:
       # Linked with the NDK's own clang wrapper (what cargo-ndk does under the hood), so the
       # CPU flags in .cargo/config.toml (+dotprod +i8mm +fp16 for the 8s Gen 3) always apply:
       # no RUSTFLAGS environment variable is set that could override them.
-      - name: Build the engine for Android (bionic, so it can load the Adreno OpenCL driver)
+      - name: Build the engine for Android (bionic)
         env:
           NDK: ${{ steps.ndk.outputs.ndk-path }}
         run: |
@@ -78,9 +78,6 @@ jobs:
           mkdir -p android/app/src/main/jniLibs/arm64-v8a
           # in-process engine: EngineService (:engine process) loads it through JNI
           cp "$OUT/libvargfelljni.so" android/app/src/main/jniLibs/arm64-v8a/
-          # the executable, used by ModelInstaller for fetchplan; Android only lets apps
-          # exec files from nativeLibraryDir, hence the lib*.so name
-          cp "$OUT/vargfell" android/app/src/main/jniLibs/arm64-v8a/libvargfell.so
           ls -la android/app/src/main/jniLibs/arm64-v8a/
 
       - name: Signing key from secrets (optional)

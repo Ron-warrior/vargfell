@@ -10,7 +10,7 @@ pub struct SamplerCfg {
 }
 impl Default for SamplerCfg {
     fn default() -> Self {
-        // Meta's recommended settings for Muse Glimmer 1.5
+        // temperature 1.0, top-k 64, top-p 0.95
         SamplerCfg { temperature: 1.0, top_k: 64, top_p: 0.95, seed: 0x9E3779B97F4A7C15 }
     }
 }

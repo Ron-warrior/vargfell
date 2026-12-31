@@ -2,7 +2,6 @@
 
 package dev.vargfell.app.ui
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
@@ -19,7 +18,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material.icons.rounded.ArrowUpward
@@ -40,9 +38,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.res.painterResource
 import dev.vargfell.app.R
-import dev.vargfell.app.engine.ModelChoice
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import kotlinx.coroutines.launch
 import java.text.DateFormat
 import java.util.Date
@@ -84,7 +80,6 @@ private fun ChatBody(vm: ChatViewModel, onMenu: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier.fillMaxSize()
             ) {
-                if (vm.model == ModelChoice.GLIMMER && !vm.drafterInstalled && vm.modelInstalled) item { SpeedPackCard(vm) }
                 items(vm.messages, key = { it.id }) { m ->
                     if (m.role == "user") UserBubble(m, vm)
                     else AssistantTurn(m, isLive = m === last && vm.busy, vm)
@@ -141,41 +136,14 @@ private fun ChatList(vm: ChatViewModel, onPick: () -> Unit, onHome: () -> Unit) 
 }
 
 @Composable
-private fun SpeedPackCard(vm: ChatViewModel) {
-    val g = LocalVargfell.current
-    val p by vm.installer.progress.collectAsState()
-    Column(
-        Modifier.fillMaxWidth().background(g.surface, RoundedCornerShape(16.dp))
-            .border(0.5.dp, g.hairline, RoundedCornerShape(16.dp)).padding(14.dp)
-    ) {
-        Text("Make Glimmer several times faster", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = g.text)
-        Spacer(Modifier.height(4.dp))
-        Text("Meta's DFlash-2 drafter (1.75 GB) guesses 15 words at a time and the 30B model checks them all in one go. Answers stay exactly the same.",
-            style = MaterialTheme.typography.bodyMedium, color = g.muted)
-        Spacer(Modifier.height(10.dp))
-        when {
-            p.error != null -> Chip("Resume download") { vm.installModel() }
-            p.totalBytes > 0 && p.stage != "ready" -> {
-                LinearProgressIndicator(progress = { p.doneBytes.toFloat() / p.totalBytes }, color = g.accent, trackColor = g.hairline,
-                    modifier = Modifier.fillMaxWidth().clip(CircleShape))
-                Spacer(Modifier.height(4.dp))
-                Text("%.2f of %.2f GB".format(p.doneBytes / 1e9, p.totalBytes / 1e9), color = g.muted, style = MaterialTheme.typography.labelSmall)
-            }
-            p.stage == "idle" -> Chip("Download") { vm.installModel() }
-            else -> Text(p.stage, color = g.muted, style = MaterialTheme.typography.labelSmall)
-        }
-    }
-}
-
-@Composable
 private fun TopBar(vm: ChatViewModel, onMenu: () -> Unit) {
     val g = LocalVargfell.current
     Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = onMenu) { Icon(Icons.Outlined.Menu, "Chats", tint = g.text) }
         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(vm.model.title, style = MaterialTheme.typography.titleMedium, color = g.text)
+            Text("Vargfell", style = MaterialTheme.typography.titleMedium, color = g.text)
             val (dot, label) = when (vm.status.state) {
-                "ready" -> g.live to ("on-device · ${vm.status.layersInRam}/${vm.status.layersTotal} layers in RAM" + if (vm.status.drafter) " · DFlash-2" else "")
+                "ready" -> g.live to ("on-device · %.1f GB in RAM".format(vm.status.coreGb + vm.status.expertCacheGb) + if (vm.status.drafter) " · MTP" else "")
                 "loading" -> g.accent to "warming up…"
                 "error" -> g.accent to "engine error"
                 else -> g.muted to "offline"
@@ -200,7 +168,7 @@ private fun EmptyState(vm: ChatViewModel) {
         Text("What's on your mind?", style = MaterialTheme.typography.titleMedium, color = g.text)
         Spacer(Modifier.height(6.dp))
         Text(
-            "${vm.model.subtitle}, running entirely on this phone.",
+            "Qwen4-35B-A3B Uncensored (dsq163), running entirely on this phone.",
             style = MaterialTheme.typography.bodyMedium, color = g.muted
         )
     }
@@ -378,9 +346,8 @@ private fun Composer(vm: ChatViewModel) {
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState()).padding(bottom = 8.dp, start = 4.dp)) {
-            val efforts = if (vm.model == ModelChoice.VARGFELL)
-                listOf("off" to "Thinking off (weaker, unofficial)", "low" to "low", "high" to "high", "xhigh" to "xhigh")
-            else listOf("off" to "Thinking off (weaker, unofficial)", "low" to "low", "medium" to "medium", "high" to "high", "xhigh" to "xhigh")
+            // Qwen4's reasoning efforts
+            val efforts = listOf("off" to "Thinking off", "low" to "low", "high" to "high", "xhigh" to "xhigh")
             efforts.forEach { (e, label) ->
                 val sel = vm.effort == e
                 Text(
@@ -397,7 +364,7 @@ private fun Composer(vm: ChatViewModel) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(Modifier.weight(1f).padding(vertical = 8.dp)) {
-                if (vm.composer.isEmpty()) Text(if (ready) "Message ${vm.model.title}" else "${vm.model.title} is warming up…", color = g.muted, fontSize = 16.sp)
+                if (vm.composer.isEmpty()) Text(if (ready) "Message Vargfell" else "Vargfell is warming up…", color = g.muted, fontSize = 16.sp)
                 BasicTextField(
                     value = vm.composer, onValueChange = { vm.composer = it },
                     textStyle = TextStyle(color = g.text, fontSize = 16.sp, lineHeight = 22.sp),

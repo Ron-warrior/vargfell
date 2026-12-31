@@ -13,26 +13,18 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.ui.res.painterResource
-import dev.vargfell.app.engine.ModelChoice
 import dev.vargfell.app.engine.Paths
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.vargfell.app.ui.*
 
@@ -92,7 +84,6 @@ class MainActivity : ComponentActivity() {
 fun SetupScreen(vm: ChatViewModel) {
     val g = LocalVargfell.current
     val ctx = androidx.compose.ui.platform.LocalContext.current
-    val p by vm.installer.progress.collectAsStateWithLifecycle()
     Column(
         Modifier.fillMaxSize().background(g.bg).systemBarsPadding().verticalScroll(rememberScrollState()).padding(28.dp),
         verticalArrangement = Arrangement.Center
@@ -103,55 +94,16 @@ fun SetupScreen(vm: ChatViewModel) {
         Spacer(Modifier.height(6.dp))
         Text("A 35B mixture-of-experts mind, running wild on your phone. No cloud.", style = MaterialTheme.typography.bodyLarge, color = g.muted)
         Spacer(Modifier.height(20.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ModelChoice.entries.forEach { m ->
-                val sel = vm.model == m
-                Text(
-                    m.title, style = MaterialTheme.typography.labelSmall, color = if (sel) g.onBubbleUser else g.muted,
-                    modifier = Modifier.clip(CircleShape).background(if (sel) g.bubbleUser else g.surface)
-                        .border(0.5.dp, g.hairline, CircleShape).clickable { vm.selectModel(m) }
-                        .padding(horizontal = 14.dp, vertical = 7.dp)
-                )
-            }
-        }
+        Text("Qwen4-35B-A3B Uncensored (dsq163) · q8 experts + BF16 dense", style = MaterialTheme.typography.bodyMedium, color = g.text)
+        Spacer(Modifier.height(10.dp))
+        Text(
+            "The model is converted once on a PC (see the README: vargfell qwen4-convert), then copied to this phone. " +
+                "Put the whole converted folder (the .vgf file, its .ple file and tiktoken.model, about 62 GB) here:",
+            style = MaterialTheme.typography.bodyMedium, color = g.muted
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(Paths.vargfellDir(ctx).absolutePath, style = MaterialTheme.typography.labelSmall, color = g.accent)
         Spacer(Modifier.height(16.dp))
-        if (vm.model == ModelChoice.VARGFELL) {
-            Text(vm.model.subtitle, style = MaterialTheme.typography.bodyMedium, color = g.text)
-            Spacer(Modifier.height(10.dp))
-            Text(
-                "The model is converted once on a PC (see the README: vargfell qwen4-convert), then copied to this phone. " +
-                    "Put the whole converted folder (the .vgf file, its .ple file and tiktoken.model, about 62 GB) here:",
-                style = MaterialTheme.typography.bodyMedium, color = g.muted
-            )
-            Spacer(Modifier.height(8.dp))
-            Text(Paths.vargfellDir(ctx).absolutePath, style = MaterialTheme.typography.labelSmall, color = g.accent)
-            Spacer(Modifier.height(16.dp))
-            Chip("I've copied it: check again") { vm.rescan() }
-        } else {
-            Text(
-                "Downloads Meta's Muse Glimmer 1.5 exactly as trained (4-bit, about 14.4 GB). Use Wi-Fi and keep ~15 GB free.",
-                style = MaterialTheme.typography.bodyMedium, color = g.muted
-            )
-            Spacer(Modifier.height(16.dp))
-            when {
-                p.error != null -> {
-                    Text("Download paused: ${p.error}", color = g.accent, style = MaterialTheme.typography.bodyMedium)
-                    Spacer(Modifier.height(12.dp)); Chip("Resume") { vm.installModel() }
-                }
-                p.stage == "idle" -> Chip("Download Muse Glimmer 1.5") { vm.installModel() }
-                else -> {
-                    Text(p.stage, color = g.text, style = MaterialTheme.typography.bodyMedium)
-                    if (p.totalBytes > 0) {
-                        Spacer(Modifier.height(10.dp))
-                        LinearProgressIndicator(
-                            progress = { p.doneBytes.toFloat() / p.totalBytes }, color = g.accent, trackColor = g.hairline,
-                            modifier = Modifier.fillMaxWidth().clip(CircleShape)
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        Text("%.2f of %.2f GB".format(p.doneBytes / 1e9, p.totalBytes / 1e9), color = g.muted, style = MaterialTheme.typography.labelSmall)
-                    }
-                }
-            }
-        }
+        Chip("I've copied it: check again") { vm.rescan() }
     }
 }

@@ -85,7 +85,7 @@ pub fn encode(tok: &Qwen4Tokenizer, msgs: &[Message], effort: &str, add_generati
 }
 
 /// Splits generated text into reasoning ("self") and answer ("user") channels,
-/// emitting the same events as the Glimmer parser so the server/app need no change.
+/// emitting `crate::chat::Event`s for the server and the app.
 pub struct Q4Parser {
     in_think: bool,
     started: bool,

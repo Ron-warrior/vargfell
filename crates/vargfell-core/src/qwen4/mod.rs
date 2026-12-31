@@ -1,4 +1,5 @@
-//! Qwen4-35B-A3B (qwen4_moe) — the second model family of vargfell.
+//! Qwen4-35B-A3B (qwen4_moe) — the model vargfell runs (dsq163's
+//! Uncensored-Abliterated weights in the d16 format).
 //!
 //! Gated DeltaNet linear attention (3 of every 4 layers), gated full attention
 //! with a sparse QSA indexer, 256-expert MoE (8 routed + 1 shared),

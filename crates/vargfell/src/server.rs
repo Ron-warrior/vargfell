@@ -1,10 +1,10 @@
 //! Minimal local HTTP server (no dependencies): OpenAI-compatible
 //! `/v1/chat/completions` with SSE streaming, plus `/v1/status` for the app.
 
-use super::{chat_options, load_any, Opts};
+use super::{chat_options, load_engine, Opts};
 use vargfell_core::chat::{Event, Message};
 use vargfell_core::engine::GenParams;
-use vargfell_core::engine_any::AnyEngine;
+use vargfell_core::qwen4::engine::Q4Engine;
 use serde_json::{json, Value};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
@@ -12,7 +12,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 struct State {
-    engine: Mutex<Option<AnyEngine>>,
+    engine: Mutex<Option<Q4Engine>>,
     status: Mutex<Value>,
     cancel: AtomicBool,
     opts: Opts,
@@ -45,11 +45,11 @@ pub fn serve(o: Opts) {
                     }
                 }
             };
-            match load_any(&st.opts, &mut log) {
+            match load_engine(&st.opts, &mut log) {
                 Ok(e) => {
                     let mut s = st.status.lock().unwrap();
                     s["state"] = json!("ready");
-                    s["model"] = json!(e.model_name());
+                    s["model"] = json!(Q4Engine::MODEL_NAME);
                     s["plan"] = e.plan_json(st.opts.threads);
                     drop(s);
                     *st.engine.lock().unwrap() = Some(e);
@@ -111,7 +111,7 @@ fn handle(mut c: TcpStream, sta: Arc<State>) -> std::io::Result<()> {
             let m = vargfell_core::diag::memory();
             s["live"] = json!({
                 "available_gb": m["available_gb"], "engine_swapped_gb": m["engine_swapped_gb"],
-                "flash_swap_gb": m["flash_swap_gb"], "gpu_share": vargfell_core::gpu::share(),
+                "flash_swap_gb": m["flash_swap_gb"],
             });
             respond(&mut c, 200, &s)
         }
@@ -128,7 +128,7 @@ fn handle(mut c: TcpStream, sta: Arc<State>) -> std::io::Result<()> {
             std::thread::spawn(move || run_tune(sta2));
             respond(&mut c, 202, &json!({"ok": true}))
         }
-        ("GET", "/v1/models") => respond(&mut c, 200, &json!({"object":"list","data":[{"id":"glimmer_1_5","object":"model","owned_by":"meta"}]})),
+        ("GET", "/v1/models") => respond(&mut c, 200, &json!({"object":"list","data":[{"id": Q4Engine::MODEL_NAME,"object":"model","owned_by":"vargfell"}]})),
         ("POST", "/v1/forget") => {
             let v: Value = serde_json::from_slice(&body).unwrap_or(json!({}));
             if let (Some(id), Ok(mut g)) = (v["session"].as_str(), st.engine.lock()) {
@@ -183,7 +183,7 @@ fn chat(mut c: TcpStream, st: &State, body: &[u8]) -> std::io::Result<()> {
         return respond(&mut c, 503, &json!({"error": "model still loading"}));
     };
     st.cancel.store(false, Ordering::Relaxed);
-    let engine_name = engine.model_name();
+    let engine_name = Q4Engine::MODEL_NAME;
     if let Some(sess) = req["vargfell_session"].as_str().or(req["user"].as_str()) {
         engine.switch_session(sess);
     }
@@ -249,7 +249,7 @@ fn chat(mut c: TcpStream, st: &State, body: &[u8]) -> std::io::Result<()> {
     }
 }
 
-/// The app's "Speed test": tune flash/cores/GPU, then time a short reply.
+/// The app's "Speed test": phone report (memory, clocks, thermal), then time a short reply.
 fn run_tune(st: Arc<State>) {
     let log = |m: &str| {
         eprintln!("[tune] {m}");
@@ -260,20 +260,7 @@ fn run_tune(st: Arc<State>) {
         s["tune"]["message"] = json!(m);
     };
     let mut guard = st.engine.lock().unwrap();
-    let prev = vargfell_core::diag::Tune::load(&st.opts.model).unwrap_or_default();
-    let budget_gb = st.opts.budget as f64 / 1e9;
-    // the flash / thread sweep measures vgf/1 layer regions; Qwen4 files get the system report + timing
-    let mut rep = if vargfell_core::qwen4::store::is_vargfell2(&st.opts.model) {
-        json!({"system": vargfell_core::diag::system()})
-    } else {
-        match vargfell_core::diag::tune(&st.opts.model, &prev, budget_gb, log) {
-            Ok(r) => r.report,
-            Err(e) => {
-                st.status.lock().unwrap()["tune"] = json!({"state": "error", "message": e});
-                return;
-            }
-        }
-    };
+    let mut rep = json!({"system": vargfell_core::diag::system()});
     if let Some(engine) = guard.as_mut() {
         log("timing a short reply");
         let msgs = vec![Message { role: "user".into(), content: "List the planets of the solar system, one per line.".into(), ..Default::default() }];
@@ -298,5 +285,5 @@ fn run_tune(st: Arc<State>) {
     drop(guard);
     let text = vargfell_core::diag::text_report(&rep);
     st.status.lock().unwrap()["tune"] = json!({"state": "done", "report": rep, "text": text,
-        "note": "New settings apply when the engine restarts."});
+        "note": "Speed test finished."});
 }

@@ -18,10 +18,9 @@ object VargfellClient {
     data class Status(
         val state: String,          // offline | loading | ready | error
         val message: String = "",
-        val layersInRam: Int = 0,
-        val layersTotal: Int = 0,
-        val streamedGb: Double = 0.0,
-        val budgetGb: Double = 0.0,
+        val coreGb: Double = 0.0,
+        val expertCacheGb: Double = 0.0,
+        val expertHitRate: Double = 0.0,
         val drafter: Boolean = false,
         val cpu: String = "",
         val threads: Int = 0,
@@ -36,7 +35,6 @@ object VargfellClient {
         val availableGb: Double = 0.0,
         val swappedGb: Double = 0.0,
         val flashSwapGb: Double = 0.0,
-        val gpuShare: Double = 0.0,
         // speed test
         val tuneState: String = "",
         val tuneMessage: String = "",
@@ -66,7 +64,6 @@ object VargfellClient {
                 availableGb = live?.optDouble("available_gb") ?: 0.0,
                 swappedGb = live?.optDouble("engine_swapped_gb") ?: 0.0,
                 flashSwapGb = live?.optDouble("flash_swap_gb") ?: 0.0,
-                gpuShare = live?.optDouble("gpu_share") ?: 0.0,
                 tuneState = tune?.optString("state") ?: "",
                 tuneMessage = tune?.optString("message") ?: "",
                 tuneText = tune?.optString("text") ?: "",
@@ -81,17 +78,16 @@ object VargfellClient {
                 lastDraftShare = if (gen > 0) (last?.optDouble("draft_s") ?: 0.0) / gen else 0.0,
                 state = j.optString("state", "offline"),
                 message = j.optString("message", ""),
-                layersInRam = plan?.optInt("layers_in_ram") ?: 0,
-                layersTotal = plan?.optInt("layers_total") ?: 0,
-                streamedGb = plan?.optDouble("streamed_gb_per_pass") ?: 0.0,
-                budgetGb = plan?.optDouble("budget_gb") ?: 0.0,
+                coreGb = plan?.optDouble("core_gb") ?: 0.0,
+                expertCacheGb = plan?.optDouble("expert_cache_gb") ?: 0.0,
+                expertHitRate = plan?.optDouble("expert_hit_rate") ?: 0.0,
             )
         } catch (e: Exception) {
             Status("offline")
         }
     }
 
-    /** Start the on-device speed test (tunes flash, cores and GPU, then times a short reply). */
+    /** Start the on-device speed test (phone report, then times a short reply). */
     suspend fun startTune() = withContext(Dispatchers.IO) {
         runCatching {
             val c = URL("$BASE/v1/tune").openConnection() as HttpURLConnection
@@ -125,7 +121,7 @@ object VargfellClient {
             conn.readTimeout = 0
             conn.setRequestProperty("Content-Type", "application/json")
             val body = JSONObject()
-                .put("model", "glimmer_1_5")
+                .put("model", "qwen4_35b_a3b")
                 .put("stream", true)
                 .put("reasoning_effort", effort)
                 .put("vargfell_session", session)

@@ -10,8 +10,6 @@ import androidx.lifecycle.viewModelScope
 import dev.vargfell.app.engine.EngineService
 import dev.vargfell.app.engine.VargfellClient
 import dev.vargfell.app.engine.VargfellClient.Chunk
-import dev.vargfell.app.engine.ModelChoice
-import dev.vargfell.app.engine.ModelInstaller
 import dev.vargfell.app.engine.Paths
 import dev.vargfell.app.engine.Prefs
 import kotlinx.coroutines.Job
@@ -43,11 +41,8 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
     val live = Live()
     var status by mutableStateOf(VargfellClient.Status("offline"))
     var effort by mutableStateOf(Prefs.effort(app))
-    val installer = ModelInstaller(app)
-    var model by mutableStateOf(Paths.choice(app))
     var modelInstalled by mutableStateOf(Paths.modelReady(app))
     var actX2 by mutableStateOf(Prefs.actX2(app))
-    var drafterInstalled by mutableStateOf(Paths.drafterReady(app))
     /** index of the user message being edited, or -1 */
     var editing by mutableStateOf(-1)
     var composer by mutableStateOf("")
@@ -74,38 +69,17 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         refreshChats()
     }
 
-    fun installModel() {
-        viewModelScope.launch {
-            installer.install()
-            modelInstalled = Paths.modelReady(getApplication())
-            drafterInstalled = Paths.drafterReady(getApplication())
-            if (modelInstalled) EngineService.restart(getApplication())
-        }
-    }
-
-    /** Switch between Vargfell (default) and Glimmer; restarts the engine on the new model. */
-    fun selectModel(m: ModelChoice) {
-        if (m == model) return
-        if (busy) stop()
-        model = m
-        Prefs.setModel(getApplication(), m.id)
-        // efforts differ per model: Qwen4 has off / low / high / xhigh
-        if (m == ModelChoice.VARGFELL && effort == "medium") setEffortLevel("high")
-        rescan()
-    }
-
     /** Look for model files again (after copying the Vargfell folder onto the phone). */
     fun rescan() {
         val app = getApplication<Application>()
         modelInstalled = Paths.modelReady(app)
-        drafterInstalled = Paths.drafterReady(app)
         if (modelInstalled) EngineService.restart(app) else EngineService.stop(app)
     }
 
     fun setX2(v: Boolean) {
         actX2 = v
         Prefs.setActX2(getApplication(), v)
-        if (model == ModelChoice.VARGFELL && modelInstalled) EngineService.restart(getApplication())
+        if (modelInstalled) EngineService.restart(getApplication())
     }
 
     fun setKeepScreen(v: Boolean) {

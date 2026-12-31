@@ -337,7 +337,7 @@ pub fn cmd_gen(rest: &[String]) {
     let mut e = Q4Engine::new(model, tok, 8192);
     e.draft_max = draft;
     let msgs = vec![Message { role: "user".into(), content: prompt, ..Default::default() }];
-    let opt = ChatOptions { reasoning_effort: effort.clone(), think: effort != "off", ..Default::default() };
+    let opt = ChatOptions { reasoning_effort: effort.clone(), think: effort != "off" };
     let params = GenParams { max_new: max, sampler: SamplerCfg { temperature: 0.0, top_k: 1, top_p: 1.0, seed: 1 } };
     let cancel = std::sync::atomic::AtomicBool::new(false);
     let mut text = String::new();

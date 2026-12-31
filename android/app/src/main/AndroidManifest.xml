@@ -16,8 +16,6 @@
         android:usesCleartextTraffic="true"
         android:networkSecurityConfig="@xml/network_security"
         android:theme="@style/Theme.Vargfell">
-        <!-- Adreno GPU driver (vendor public library) -->
-        <uses-native-library android:name="libOpenCL.so" android:required="false" />
         <activity
             android:name=".MainActivity"
             android:exported="true"

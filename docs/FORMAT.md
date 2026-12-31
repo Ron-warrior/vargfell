@@ -6,7 +6,6 @@ whole region (one decoder layer, one layer's routed experts) can be read in one 
 
 | File | Extension | Magic (bytes 0-7) | Header `format` | Holds |
 |---|---|---|---|---|
-| vgf/1 | `.vgf` | `GLINT001` | `glint/1` | Muse Glimmer 1.5 30B: Meta's QAT INT4 codes re-laid out per layer |
 | vgf/2 | `.vgf` | `GLINT002` | `glint/2` | Qwen4-35B-A3B (stock or dsq163): mixed-precision tensors, MTP head |
 | PLE sidecar | `.ple` | `GLINTPLE` | `glint-ple/1` | Qwen4 per-layer n-gram embedding table (21.8 GB at q8) |
 | vgfz/1 | any | `GLINTZ01` | `glintz/1` | lossless rANS container for a `.vgf` or `.ple`, decoded on read |
@@ -24,14 +23,14 @@ Why this is the least risky option:
   70 GB download) open in Vargfell with no re-conversion and no migration code.
 - There is exactly one reader path and one writer path, so a Vargfell-written file and a
   Glint-written file are the same format; nothing can drift between a "new" and an "old" magic.
-- The engine never looks at the extension: it identifies a file by its magic (`GLINT002` →
-  Qwen4, otherwise Glimmer). The app accepts `*.vgf` and `*.glint` in its `vargfell` folder,
+- The engine never looks at the extension: it identifies a file by its magic (`GLINT002` =
+  Qwen4 vgf/2, or a `GLINTZ01` container holding one; anything else is rejected). The app accepts `*.vgf` and `*.glint` in its `vargfell` folder,
   preferring `.vgf`.
 - The `.ple` extension stays, because a vgf/2 header names its sidecar file
   (`tensors["ple.table"].file`); renaming the sidecar would break that link.
 
 The remaining `GLINT…` / `glint…` strings in the source are exactly these on-disk tags
-(`crates/vargfell-core/src/format.rs`, `qwen4/convert.rs`, `zfile.rs`, `tools/qwen4_ref.py`)
+(`crates/vargfell-core/src/qwen4/convert.rs`, `zfile.rs`, `tools/qwen4_ref.py`)
 and the app's `.glint` compatibility filter. Changing them would need a dual-magic reader and
 is not planned.
 

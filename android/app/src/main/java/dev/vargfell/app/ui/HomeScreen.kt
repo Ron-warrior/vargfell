@@ -20,7 +20,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.vargfell.app.ChatViewModel
 import dev.vargfell.app.engine.EngineService
-import dev.vargfell.app.engine.ModelChoice
 import dev.vargfell.app.engine.Prefs
 
 /** Home: glanceable panels about the engine, like Hark's Home surface. */
@@ -37,50 +36,36 @@ fun HomeScreen(vm: ChatViewModel, onBack: () -> Unit) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Panel("Model", Modifier.weight(1f)) {
-                    Big(vm.model.title)
-                    Small(vm.model.subtitle)
+                    Big("Vargfell")
+                    Small("Qwen4-35B-A3B Uncensored (dsq163) · q8 experts + BF16 dense")
                 }
                 Panel("Engine", Modifier.weight(1f)) {
                     Big(s.state.replaceFirstChar { it.uppercase() })
                     Small(if (s.state == "ready") "vargfell · 127.0.0.1:${EngineService.PORT}" else s.message.take(60))
                 }
             }
-            Panel("Choose model", Modifier.fillMaxWidth()) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ModelChoice.entries.forEach { m ->
-                        Chip(if (vm.model == m) "✓ ${m.title}" else m.title) { vm.selectModel(m) }
+            Panel("Precision", Modifier.fillMaxWidth()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Big("Precise activations (x2)")
+                        Small("Residual int8 activations. On = matches the quality gate; off is slightly faster and less exact.")
                     }
-                }
-                Spacer(Modifier.height(8.dp))
-                Small("Vargfell is the default. Switching restarts the engine on the other model.")
-                if (vm.model == ModelChoice.VARGFELL) {
-                    Spacer(Modifier.height(10.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Big("Precise activations (x2)")
-                            Small("Residual int8 activations. On = matches the quality gate; off is slightly faster and less exact.")
-                        }
-                        Switch(checked = vm.actX2, onCheckedChange = { vm.setX2(it) })
-                    }
+                    Switch(checked = vm.actX2, onCheckedChange = { vm.setX2(it) })
                 }
             }
             SpeedTestPanel(vm)
             Panel("Memory plan", Modifier.fillMaxWidth()) {
-                if (s.layersTotal > 0) {
-                    Big("${s.layersInRam} of ${s.layersTotal} layers in RAM")
+                if (s.coreGb > 0) {
+                    Big("%.1f GB in RAM".format(s.coreGb + s.expertCacheGb))
                     Spacer(Modifier.height(8.dp))
-                    LinearProgressIndicator(
-                        progress = { s.layersInRam.toFloat() / s.layersTotal },
-                        color = g.accent, trackColor = g.hairline, modifier = Modifier.fillMaxWidth().clip(CircleShape)
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Small("%.1f GB budget · %.1f GB streamed from UFS 4.0 per pass".format(s.budgetGb, s.streamedGb))
+                    Small("%.2f GB resident core · %.2f GB expert cache".format(s.coreGb, s.expertCacheGb))
+                    Small("%.0f%% of routed experts served from RAM; the rest stream from UFS 4.0".format(s.expertHitRate * 100))
                 } else Small("Available once the engine has loaded.")
             }
             Panel("RAM for weights", Modifier.fillMaxWidth()) {
                 var gb by remember { mutableStateOf(Prefs.budgetGb(ctx)) }
                 Big(if (gb <= 0f) "Auto" else "%.1f GB".format(gb))
-                Small("More RAM keeps more layers resident and answers faster; too much and Android may close other apps.")
+                Small("More RAM caches more experts and answers faster; too much and Android may close other apps.")
                 Spacer(Modifier.height(8.dp))
                 Slider(value = gb, onValueChange = { gb = (it * 2).toInt() / 2f }, valueRange = 0f..9f, steps = 17)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -94,10 +79,9 @@ fun HomeScreen(vm: ChatViewModel, onBack: () -> Unit) {
                     Spacer(Modifier.height(6.dp))
                     Small("%.1f tokens per weight pass · %.1f s per pass".format(s.lastPerPass, s.lastPassSecs))
                     Small("%.0f%% waiting on storage · %.0f%% drafting".format(s.lastIoShare * 100, s.lastDraftShare * 100))
-                    Small(if (s.drafter) "DFlash-2 drafter on" else "Drafter off: download it from the chat for a big speedup")
+                    Small(if (s.drafter) "MTP speculation on" else "MTP speculation off")
                 } else Small("Appears after your next reply.")
                 if (s.cpu.isNotEmpty()) { Spacer(Modifier.height(6.dp)); Small("${s.threads} compute threads · ${s.cpu}") }
-                Small(if (s.gpuShare > 0) "Adreno GPU takes %.0f%% of each check".format(s.gpuShare * 100) else "GPU not in use (the speed test turns it on if it helps)")
                 if (s.availableGb > 0) Small("%.1f GB RAM free".format(s.availableGb))
             }
             PhoneSetupPanel(vm)

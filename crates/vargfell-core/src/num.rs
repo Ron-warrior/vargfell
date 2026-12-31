@@ -1,5 +1,5 @@
-//! Exact half-precision / bfloat16 conversions and the rounding helpers the
-//! Muse Glimmer QAT recipe specifies (fp16 scales, RTNE everywhere).
+//! Exact half-precision / bfloat16 conversions (round-to-nearest-even) and a
+//! fast fp16 lookup table.
 
 #[inline(always)]
 pub fn f16_to_f32(h: u16) -> f32 {
@@ -63,12 +63,6 @@ pub fn f32_to_f16(f: f32) -> u16 {
     sign | r as u16
 }
 
-/// Round a float through fp16 (the spec's `fp16(...)`).
-#[inline(always)]
-pub fn fp16_round(f: f32) -> f32 {
-    f16_to_f32(f32_to_f16(f))
-}
-
 #[inline(always)]
 pub fn bf16_to_f32(h: u16) -> f32 {
     f32::from_bits((h as u32) << 16)
@@ -124,6 +118,6 @@ mod tests {
         // 1 + 2^-11 is exactly halfway between 1 and next f16 -> even (1.0)
         assert_eq!(f32_to_f16(1.0 + 2f32.powi(-11)), 0x3c00);
         assert_eq!(f32_to_f16(1.0 + 3.0 * 2f32.powi(-11)), 0x3c02);
-        assert_eq!(fp16_round(2f32.powi(-24)), 2f32.powi(-24));
+        assert_eq!(f16_to_f32(f32_to_f16(2f32.powi(-24))), 2f32.powi(-24));
     }
 }

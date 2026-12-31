@@ -21,7 +21,6 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.vargfell.app.ChatViewModel
-import dev.vargfell.app.engine.EngineService
 import dev.vargfell.app.engine.VargfellClient
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -140,7 +139,6 @@ private fun SetupRow(title: String, detail: String, action: Pair<String, () -> U
 
 @Composable
 fun SpeedTestPanel(vm: ChatViewModel) {
-    val ctx = LocalContext.current
     val s = vm.status
     val scope = rememberCoroutineScope()
     val clip = LocalClipboardManager.current
@@ -148,11 +146,11 @@ fun SpeedTestPanel(vm: ChatViewModel) {
         when (s.tuneState) {
             "running" -> {
                 Big("Measuring…")
-                Small(s.tuneMessage.ifEmpty { "Storage, cores and GPU, then a short reply. About 2 minutes; keep Vargfell open." })
+                Small(s.tuneMessage.ifEmpty { "Phone report, then a short reply. Keep Vargfell open." })
             }
             "done" -> {
-                Big("Tuned for this phone")
-                Small("Restart the engine to use the new settings, and copy the report to send it to Hark.")
+                Big("Speed test done")
+                Small("Copy the report to send it to Hark.")
                 Spacer(Modifier.height(8.dp))
                 SelectionContainer {
                     Text(s.tuneText, fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = LocalVargfell.current.text)
@@ -160,7 +158,6 @@ fun SpeedTestPanel(vm: ChatViewModel) {
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Chip("Copy report") { clip.setText(AnnotatedString(s.tuneText)) }
-                    Chip("Restart engine") { EngineService.restart(ctx) }
                     Chip("Run again") { scope.launch { VargfellClient.startTune() } }
                 }
             }
@@ -171,8 +168,8 @@ fun SpeedTestPanel(vm: ChatViewModel) {
                 Chip("Try again") { scope.launch { VargfellClient.startTune() } }
             }
             else -> {
-                Big("Tune Vargfell to your phone")
-                Small("Measures flash reads, the X4/A720 cores and the Adreno GPU, picks the fastest settings, and times a short reply.")
+                Big("Measure Vargfell on your phone")
+                Small("Reports memory, swap, core clocks and temperatures, then times a short reply.")
                 Spacer(Modifier.height(8.dp))
                 Chip(if (s.state == "ready") "Run speed test" else "Waiting for the engine…") {
                     if (s.state == "ready") scope.launch { VargfellClient.startTune() }

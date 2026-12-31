@@ -3,17 +3,16 @@
 //! Each step the MTP head proposes up to `draft_max` tokens; one target pass
 //! scores the sampled token plus the drafts, and a draft is kept only if the
 //! target would have produced it (greedy: equal argmax; sampling: rejection
-//! sampling against the MTP distribution, as in draft.rs). The recurrent
+//! sampling against the MTP distribution). The recurrent
 //! (DeltaNet) state is snapshotted per verified position so rejected drafts are
 //! rolled back exactly.
 
 use super::chat::{self as qchat, Q4Parser};
 use super::model::{Model, MtpState, State};
-use super::tokenizer::Qwen4Tokenizer;
+use super::tokenizer::{Qwen4Tokenizer, Utf8Stream};
 use crate::chat::{ChatOptions, Event, Message};
 use crate::engine::{GenParams, Stats};
 use crate::sampler::Sampler;
-use crate::tokenizer::Utf8Stream;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Instant;
@@ -355,5 +354,25 @@ impl Q4Engine {
             }
         }
         stop
+    }
+}
+
+impl Q4Engine {
+    /// Model id reported by the server (`/v1/models`, chunk `model` fields).
+    pub const MODEL_NAME: &'static str = "qwen4_35b_a3b";
+
+    /// What the app's status / Speed panel shows about memory placement.
+    pub fn plan_json(&self, threads: usize) -> serde_json::Value {
+        let s = &self.model.store;
+        let (cb, cn, hits, misses) = s.cache_stats();
+        serde_json::json!({
+            "family": "qwen4",
+            "core_gb": s.core_bytes() as f64 / 1e9,
+            "expert_cache_gb": cb as f64 / 1e9, "experts_cached": cn,
+            "expert_hit_rate": if hits + misses > 0 { hits as f64 / (hits + misses) as f64 } else { 0.0 },
+            "drafter": self.model.mtp.is_some() && self.draft_max > 0, "draft_max": self.draft_max,
+            "summary": format!("Qwen4-35B-A3B: {:.2} GB resident + {:.2} GB expert cache", s.core_bytes() as f64 / 1e9, cb as f64 / 1e9),
+            "cpu": crate::cpu::describe(), "threads": threads,
+        })
     }
 }

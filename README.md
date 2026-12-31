@@ -5,29 +5,21 @@
 An on-device Android LLM app with its own from-scratch Rust inference engine (no llama.cpp),
 built for the **Xiaomi Poco F6 (12 GB)** / Redmi Turbo 3 (Snapdragon 8s Gen 3, UFS 4.0).
 
-- **Default model: Vargfell** = [`dsq163/Qwen4-35B-A3B-Uncensored-Abliterated`](https://huggingface.co/dsq163/Qwen4-35B-A3B-Uncensored-Abliterated)
+- **Model: Vargfell** = [`dsq163/Qwen4-35B-A3B-Uncensored-Abliterated`](https://huggingface.co/dsq163/Qwen4-35B-A3B-Uncensored-Abliterated)
   (a 35B-total / 3B-active mixture-of-experts model) in the **"d16" format**: routed experts
   q8, every dense per-layer tensor BF16, residual-int8 **"x2"** activations on by default.
-- **Also selectable: Muse Glimmer 1.5 30B** (Meta, dense) from Meta's exact QAT INT4 weights,
-  downloaded in the app.
 - Everything runs on the phone. The engine listens on `127.0.0.1:8378` only and never goes online.
 
 ## Features
 
 - Chat UI in the spirit of a texting thread: saved chats (drawer), live progress card,
   long-press to edit, copy or regenerate, Markdown and code cards, Home panels.
-- Reasoning effort chips: Vargfell `low / high / xhigh`, Glimmer `low / medium / high / xhigh`,
-  plus **Thinking off (weaker, unofficial)**: it skips the reasoning block, which neither model
-  was trained to do, so hard questions get noticeably weaker answers.
-- Model switcher (Home → Choose model, or the setup screen). Switching restarts the engine.
+- Reasoning effort chips: **Thinking off / low / high / xhigh** (Qwen4's own effort levels).
 - Mixture-of-experts streaming: the resident core (BF16 dense, q8 embeddings / head) stays in
   RAM, routed experts come from UFS through an expert cache, PLE rows are read from the `.ple`
   sidecar on demand. Multi-token prediction (MTP) head for lossless speculative decoding.
-- Glimmer: layer streaming with parallel O_DIRECT reads, Meta's DFlash-2 drafter (lossless
-  rejection sampling), INT8 x INT4 SDOT / i8mm SMMLA kernels.
 - Poco F6 tuning: compute threads pinned to the X4 + A720 cores (the engine runs inside the
-  app's own `:engine` process so HyperOS schedules it as top-app), Speed test, Adreno 735
-  OpenCL offload when it helps, HyperOS setup panel (battery, Autostart, Memory extension,
+  app's own `:engine` process so HyperOS schedules it as top-app), Speed test, HyperOS setup panel (battery, Autostart, Memory extension,
   thermal headroom), keep-screen-on.
 - Chat caches are reused across turns and parked on disk when you switch chats.
 
@@ -37,7 +29,7 @@ built for the **Xiaomi Poco F6 (12 GB)** / Redmi Turbo 3 (Snapdragon 8s Gen 3, U
 |---|---|
 | Phone | Xiaomi **Poco F6** / Redmi Turbo 3 (**Snapdragon 8s Gen 3**), arm64, Android 10+ (minSdk 29) |
 | RAM | **12 GB** (the engine uses up to ~7–8 GB; close other heavy apps) |
-| Storage | **~62 GB free** for Vargfell (`.vgf` 39.9 GB + `.ple` 21.8 GB + tokenizer); ~16.5 GB for Glimmer + its drafter |
+| Storage | **~62 GB free** (`.vgf` 39.9 GB + `.ple` 21.8 GB + tokenizer) |
 | Recommended | HyperOS Memory extension **off**, battery **No restrictions**, Autostart **on** (the app's setup panel links to each) |
 
 Other Snapdragon phones with 12 GB+ and fast UFS should work; they are not tuned or tested.
@@ -94,12 +86,6 @@ manager work too.)
 **Already converted with Glint?** Copy your existing `qwen4-dsq163.glint` + `qwen4-dsq163.ple`
 + `tiktoken.model` folder as-is: Vargfell reads `.glint` files unchanged (same on-disk format,
 see [docs/FORMAT.md](docs/FORMAT.md)). Renaming `.glint` to `.vgf` is optional.
-
-### Glimmer 1.5 (optional)
-
-Choose **Glimmer 1.5** on the setup screen (or Home → Choose model) and tap **Download**: the
-app fetches only the tensor byte ranges it needs from Hugging Face into its final file,
-resumably (~14.4 GB, use Wi-Fi). The DFlash-2 speed drafter (1.75 GB) is offered in the chat.
 
 ## Quality gates and status
 
@@ -165,7 +151,6 @@ cargo build --release -p vargfell                       # host CLI
 export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER=$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android29-clang
 cargo build --release --target aarch64-linux-android -p vargfell
 cp target/aarch64-linux-android/release/libvargfelljni.so android/app/src/main/jniLibs/arm64-v8a/
-cp target/aarch64-linux-android/release/vargfell android/app/src/main/jniLibs/arm64-v8a/libvargfell.so
 cd android && ./gradlew assembleRelease
 ```
 
@@ -180,9 +165,9 @@ vargfell qwen4-eval <model.vgf> <tokens.json> --ref <ref_lp dir> [--routes DIR] 
 ## Layout
 
 - `crates/vargfell-core`: the engine. `qwen4/` (Qwen4-35B-A3B: convert, quant kernels incl.
-  x2 activations, store, model, MTP, chat template, tiktoken tokenizer), Glimmer (`model.rs`,
-  `q4.rs`, `store.rs`, `draft.rs`, `chat.rs`, `format.rs`), `zfile.rs` (lossless vgfz
-  container), `gpu.rs`, `cpu.rs`, `diag.rs`.
+  x2 activations, store, model, MTP, chat template, tiktoken tokenizer), `zfile.rs` (lossless
+  vgfz container), shared helpers (`chat.rs`, `engine.rs`, `sampler.rs`, `pool.rs`, `num.rs`,
+  `mmap.rs`, `safetensors.rs`), `cpu.rs`, `diag.rs`.
 - `crates/vargfell`: CLI, OpenAI-compatible server, and the JNI library the app loads.
 - `android/`: Kotlin / Jetpack Compose app.
 - `tools/`: Python reference implementations used to validate the engine (NumPy / PyTorch).
@@ -190,7 +175,7 @@ vargfell qwen4-eval <model.vgf> <tokens.json> --ref <ref_lp dir> [--routes DIR] 
 
 ## Not yet
 
-Image and video input (the models' vision encoders). On-phone speed numbers for Vargfell.
+Image and video input (the model's vision encoder). On-phone speed numbers for Vargfell.
 
 ## License and credits
 
