@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Vargfell launcher foreground: a geometric wolf head over a fell (moor) ridge.
+     Drawn inside the 66dp adaptive-icon safe zone (21..87). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- fell ridge -->
+    <path android:fillColor="#FF3D5266" android:pathData="M14,90 L32,70 L42,78 L54,66 L66,76 L76,68 L94,90 Z"/>
+    <path android:fillColor="#FFD7E4EF" android:pathData="M32,70 L36,74.5 L33,73.5 L30,76 L29,73.4 Z"/>
+    <path android:fillColor="#FFD7E4EF" android:pathData="M76,68 L80,72.5 L77,72 L74.5,74 L73.5,70.5 Z"/>
+    <!-- wolf head -->
+    <path android:fillColor="#FFE6EEF5"
+        android:pathData="M33,26 L45,40 L63,40 L75,26 L77,50 L68,62 L60,76 L54,82 L48,76 L40,62 L31,50 Z"/>
+    <!-- inner ears -->
+    <path android:fillColor="#FF9DB8CF" android:pathData="M36,32 L43,40.5 L39,44 Z"/>
+    <path android:fillColor="#FF9DB8CF" android:pathData="M72,32 L65,40.5 L69,44 Z"/>
+    <!-- muzzle shade -->
+    <path android:fillColor="#FFC3D3E1" android:pathData="M54,56 L62,64 L57,77 L54,82 L51,77 L46,64 Z"/>
+    <!-- eyes -->
+    <path android:fillColor="#FF1B2530" android:pathData="M40,51 L49,54 L42.5,56.5 Z"/>
+    <path android:fillColor="#FF1B2530" android:pathData="M68,51 L59,54 L65.5,56.5 Z"/>
+    <!-- nose -->
+    <path android:fillColor="#FF1B2530" android:pathData="M50.5,76 L57.5,76 L54,80.5 Z"/>
+</vector>

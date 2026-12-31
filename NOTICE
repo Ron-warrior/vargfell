@@ -1,0 +1,41 @@
+Vargfell
+Copyright 2026 the Vargfell authors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+Vargfell is a renamed, independent continuation of the author's earlier engine "Glint";
+its source code is original work and contains no code from llama.cpp.
+
+The model weights are NOT included in this repository. They are downloaded or converted
+by the user, under their own licenses:
+
+1. Qwen4-35B-A3B
+   Copyright 2026 Alibaba Cloud (Qwen Team).
+   Licensed under the Apache License, Version 2.0.
+   https://huggingface.co/Qwen/Qwen4-35B-A3B
+   The Qwen4 chat encoding and tokenizer handling in crates/vargfell-core/src/qwen4/
+   (chat.rs, tokenizer.rs) follow Qwen's published encoding_qwen4.py and tokenizer files
+   (tiktoken.model, tokenizer_config.json), which are distributed with the model.
+
+2. Qwen4-35B-A3B-Uncensored-Abliterated (the default "Vargfell" model)
+   By dsq163, a derivative of Qwen/Qwen4-35B-A3B.
+   https://huggingface.co/dsq163/Qwen4-35B-A3B-Uncensored-Abliterated
+   Licensed under the Apache License, Version 2.0 (matching upstream); per its model card,
+   the author's weight modifications are additionally dedicated under CC0-1.0.
+   The model card credits directional ablation (Arditi et al., 2024,
+   https://arxiv.org/abs/2406.11717) and norm-preserving biprojection (p-e-w/heretic,
+   https://github.com/p-e-w/heretic).
+   This is an abliterated ("uncensored") model; users are responsible for their outputs.
+
+3. Muse Glimmer 1.5 30B (INT4) and its DFlash-2 assistant drafter
+   Meta Superintelligence Labs.
+   Licensed under the Apache License, Version 2.0.
+   https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-INT4
+   https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-INT4-assistant
+   crates/vargfell-core/src/chat.rs is a port of the official Muse Glimmer 1.5 chat format.
+
+4. DFlash-2 drafter architecture
+   crates/vargfell-core/src/draft.rs is a Rust port of the DFlash2DraftModel from
+   z-lab/dflash (https://github.com/z-lab/dflash).
+
+Rust dependencies (serde_json, fancy-regex, libc, jni) and the Android libraries (AndroidX,
+Jetpack Compose, Kotlin coroutines) are used under their own licenses (MIT / Apache-2.0).

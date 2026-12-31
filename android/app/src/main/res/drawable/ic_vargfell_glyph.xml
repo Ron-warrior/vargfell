@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Vargfell glyph (tintable, single colour): wolf head with eye and nose cut-outs. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd"
+        android:pathData="M18,8 L36,30 L72,30 L90,8 L94,46 L80,66 L66,90 L54,102 L42,90 L28,66 L14,46 Z
+            M28,48 L46,54 L33,59 Z
+            M80,48 L62,54 L75,59 Z
+            M47,86 L61,86 L54,95 Z"/>
+</vector>

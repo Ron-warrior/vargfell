@@ -1,0 +1,245 @@
+# Builds everything with zero setup: no secrets, no repository settings.
+#   push / pull request / manual run -> artifacts (APK + native binaries) on the run page
+#   push a tag v*                    -> the same files attached to a GitHub Release
+# Optional secrets for a stable release signing key: see README.md ("Signing").
+name: build
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+env:
+  CARGO_TERM_COLOR: always
+  NDK_VERSION: r27c          # NDK the engine was developed and tested with
+  ANDROID_API: "29"          # minSdk of the app
+  GRADLE_VERSION: "8.11.1"   # wrapper in android/gradle/wrapper
+
+jobs:
+  android:
+    name: APK + Android engine (arm64-v8a)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      HAS_RELEASE_KEY: ${{ secrets.VARGFELL_KEYSTORE_BASE64 != '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Android SDK (platform 35, build-tools 35.0.0)
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools platforms;android-35 build-tools;35.0.0"
+
+      - name: Android NDK ${{ env.NDK_VERSION }}
+        id: ndk
+        uses: nttld/setup-ndk@v1
+        with:
+          ndk-version: ${{ env.NDK_VERSION }}
+          add-to-path: false
+          link-to-sdk: true
+
+      - name: Rust (stable + aarch64-linux-android)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: android
+
+      # Linked with the NDK's own clang wrapper (what cargo-ndk does under the hood), so the
+      # CPU flags in .cargo/config.toml (+dotprod +i8mm +fp16 for the 8s Gen 3) always apply:
+      # no RUSTFLAGS environment variable is set that could override them.
+      - name: Build the engine for Android (bionic, so it can load the Adreno OpenCL driver)
+        env:
+          NDK: ${{ steps.ndk.outputs.ndk-path }}
+        run: |
+          TC="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$TC/aarch64-linux-android${ANDROID_API}-clang"
+          export CC_aarch64_linux_android="$TC/aarch64-linux-android${ANDROID_API}-clang"
+          export AR_aarch64_linux_android="$TC/llvm-ar"
+          cargo build --release --locked --target aarch64-linux-android -p vargfell
+          OUT=target/aarch64-linux-android/release
+          mkdir -p android/app/src/main/jniLibs/arm64-v8a
+          # in-process engine: EngineService (:engine process) loads it through JNI
+          cp "$OUT/libvargfelljni.so" android/app/src/main/jniLibs/arm64-v8a/
+          # the executable, used by ModelInstaller for fetchplan; Android only lets apps
+          # exec files from nativeLibraryDir, hence the lib*.so name
+          cp "$OUT/vargfell" android/app/src/main/jniLibs/arm64-v8a/libvargfell.so
+          ls -la android/app/src/main/jniLibs/arm64-v8a/
+
+      - name: Signing key from secrets (optional)
+        if: env.HAS_RELEASE_KEY == 'true'
+        env:
+          KS_B64: ${{ secrets.VARGFELL_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.VARGFELL_KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.VARGFELL_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.VARGFELL_KEY_PASSWORD }}
+        run: |
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          {
+            echo "VARGFELL_KEYSTORE=$RUNNER_TEMP/release.jks"
+            echo "VARGFELL_KEYSTORE_PASSWORD=$KS_PASS"
+            echo "VARGFELL_KEY_ALIAS=$KS_ALIAS"
+            echo "VARGFELL_KEY_PASSWORD=${KEY_PASS:-$KS_PASS}"
+          } >> "$GITHUB_ENV"
+
+      # No secrets: use a CI-generated key, kept in the Actions cache so later builds are
+      # signed with the same key and install over each other. Not secret, not for the Play Store.
+      - name: Restore the CI signing key
+        if: env.HAS_RELEASE_KEY != 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/.vargfell-ci-key
+          key: vargfell-ci-signing-key-v1
+
+      - name: Generate the CI signing key if needed
+        if: env.HAS_RELEASE_KEY != 'true'
+        run: |
+          mkdir -p ~/.vargfell-ci-key
+          KS=~/.vargfell-ci-key/vargfell-ci.jks
+          if [ ! -f "$KS" ]; then
+            keytool -genkeypair -noprompt -keystore "$KS" -storetype PKCS12 \
+              -storepass vargfell-ci -keypass vargfell-ci -alias vargfell \
+              -keyalg RSA -keysize 3072 -validity 10000 -dname "CN=Vargfell CI build key"
+          fi
+          {
+            echo "VARGFELL_KEYSTORE=$KS"
+            echo "VARGFELL_KEYSTORE_PASSWORD=vargfell-ci"
+            echo "VARGFELL_KEY_ALIAS=vargfell"
+            echo "VARGFELL_KEY_PASSWORD=vargfell-ci"
+          } >> "$GITHUB_ENV"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Version
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then V="${GITHUB_REF_NAME#v}"; else V="0.1.0-build.${GITHUB_RUN_NUMBER}"; fi
+          echo "VARGFELL_VERSION_NAME=$V" >> "$GITHUB_ENV"
+          echo "VARGFELL_VERSION_CODE=${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
+
+      - name: APK (assembleRelease)
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon --stacktrace
+
+      - name: Check the APK signature and collect the files
+        run: |
+          APK=$(find android/app/build/outputs/apk/release -name "*.apk" | head -n1)
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$APK"
+          mkdir -p dist
+          cp "$APK" "dist/vargfell-${VARGFELL_VERSION_NAME}.apk"
+          cp target/aarch64-linux-android/release/vargfell "dist/vargfell-android-arm64"
+          cp target/aarch64-linux-android/release/libvargfelljni.so dist/
+          (cd dist && sha256sum -- * > SHA256SUMS-android.txt)
+          ls -la dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vargfell-apk
+          path: dist/*.apk
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vargfell-android-arm64
+          path: |
+            dist/vargfell-android-arm64
+            dist/libvargfelljni.so
+            dist/SHA256SUMS-android.txt
+          if-no-files-found: error
+
+  cli-static:
+    # Static aarch64 Linux CLI (Termux, adb shell, any arm64 Linux box). Nice to have:
+    # a failure here never fails the workflow or blocks the APK / release.
+    name: Static aarch64 Linux CLI (musl)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-unknown-linux-musl
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: musl
+      - name: Build (linked with the bundled rust-lld, no cross gcc needed)
+        env:
+          CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER: rust-lld
+        run: |
+          cargo build --release --locked --target aarch64-unknown-linux-musl --bin vargfell
+          mkdir -p dist
+          cp target/aarch64-unknown-linux-musl/release/vargfell dist/vargfell-linux-arm64-static
+          (cd dist && sha256sum -- * > SHA256SUMS-linux.txt)
+          file dist/vargfell-linux-arm64-static || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vargfell-linux-arm64-static
+          path: dist/*
+          if-no-files-found: error
+
+  cli-x86_64:
+    # Linux x86_64 CLI for converting the model on a PC (vargfell qwen4-convert ...). The
+    # engine's fast paths are arm64 NEON; x86_64 uses the scalar fallbacks. Best effort:
+    # a failure here never fails the workflow or blocks the APK / release.
+    name: Linux x86_64 CLI (for model conversion)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: x86_64
+      - name: Build
+        run: |
+          cargo build --release --locked --bin vargfell
+          mkdir -p dist
+          cp target/release/vargfell dist/vargfell-linux-x86_64
+          (cd dist && sha256sum -- * > SHA256SUMS-linux-x86_64.txt)
+      - name: Unit tests (informational)
+        continue-on-error: true
+        run: cargo test --release --locked -p vargfell-core
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vargfell-linux-x86_64
+          path: dist/*
+          if-no-files-found: error
+
+  release:
+    name: GitHub Release (tags v*)
+    if: ${{ always() && startsWith(github.ref, 'refs/tags/v') && needs.android.result == 'success' }}
+    needs: [android, cli-static, cli-x86_64]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: vargfell-*
+          path: dist
+          merge-multiple: true
+      - run: ls -la dist
+      - uses: softprops/action-gh-release@v2
+        with:
+          name: Vargfell ${{ github.ref_name }}
+          generate_release_notes: true
+          files: dist/*

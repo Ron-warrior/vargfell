@@ -1,0 +1,5 @@
+# Stable Rust plus the Android target. CI uses the same (dtolnay/rust-toolchain@stable).
+[toolchain]
+channel = "stable"
+targets = ["aarch64-linux-android"]
+profile = "minimal"

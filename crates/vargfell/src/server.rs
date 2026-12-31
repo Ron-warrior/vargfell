@@ -1,0 +1,302 @@
+//! Minimal local HTTP server (no dependencies): OpenAI-compatible
+//! `/v1/chat/completions` with SSE streaming, plus `/v1/status` for the app.
+
+use super::{chat_options, load_any, Opts};
+use vargfell_core::chat::{Event, Message};
+use vargfell_core::engine::GenParams;
+use vargfell_core::engine_any::AnyEngine;
+use serde_json::{json, Value};
+use std::io::{BufRead, BufReader, Read, Write};
+use std::net::{TcpListener, TcpStream};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
+
+struct State {
+    engine: Mutex<Option<AnyEngine>>,
+    status: Mutex<Value>,
+    cancel: AtomicBool,
+    opts: Opts,
+}
+
+pub fn serve(o: Opts) {
+    let addr = format!("{}:{}", o.host, o.port);
+    let listener = TcpListener::bind(&addr).unwrap_or_else(|e| {
+        eprintln!("bind {addr}: {e}");
+        std::process::exit(1)
+    });
+    eprintln!("[vargfell] listening on http://{addr}");
+    let st = Arc::new(State {
+        engine: Mutex::new(None),
+        status: Mutex::new(json!({"state": "loading", "log": []})),
+        cancel: AtomicBool::new(false),
+        opts: o,
+    });
+    {
+        let st = st.clone();
+        std::thread::spawn(move || {
+            let mut log = |m: &str| {
+                eprintln!("[vargfell] {m}");
+                let mut s = st.status.lock().unwrap();
+                s["message"] = json!(m);
+                if let Some(a) = s["log"].as_array_mut() {
+                    a.push(json!(m));
+                    if a.len() > 50 {
+                        a.remove(0);
+                    }
+                }
+            };
+            match load_any(&st.opts, &mut log) {
+                Ok(e) => {
+                    let mut s = st.status.lock().unwrap();
+                    s["state"] = json!("ready");
+                    s["model"] = json!(e.model_name());
+                    s["plan"] = e.plan_json(st.opts.threads);
+                    drop(s);
+                    *st.engine.lock().unwrap() = Some(e);
+                }
+                Err(err) => {
+                    let mut s = st.status.lock().unwrap();
+                    s["state"] = json!("error");
+                    s["message"] = json!(err);
+                }
+            }
+        });
+    }
+    for conn in listener.incoming() {
+        let Ok(c) = conn else { continue };
+        let st = st.clone();
+        std::thread::spawn(move || {
+            let _ = handle(c, st);
+        });
+    }
+}
+
+fn respond(c: &mut TcpStream, code: u16, body: &Value) -> std::io::Result<()> {
+    let b = body.to_string();
+    write!(
+        c,
+        "HTTP/1.1 {code} OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nAccess-Control-Allow-Origin: *\r\nConnection: close\r\n\r\n{b}",
+        b.len()
+    )
+}
+
+fn handle(mut c: TcpStream, sta: Arc<State>) -> std::io::Result<()> {
+    let st: &State = &sta;
+    let mut r = BufReader::new(c.try_clone()?);
+    let mut line = String::new();
+    r.read_line(&mut line)?;
+    let mut parts = line.split_whitespace();
+    let method = parts.next().unwrap_or("").to_string();
+    let path = parts.next().unwrap_or("").to_string();
+    let mut len = 0usize;
+    loop {
+        let mut h = String::new();
+        r.read_line(&mut h)?;
+        let h = h.trim_end();
+        if h.is_empty() {
+            break;
+        }
+        if let Some((k, v)) = h.split_once(':') {
+            if k.eq_ignore_ascii_case("content-length") {
+                len = v.trim().parse().unwrap_or(0);
+            }
+        }
+    }
+    let mut body = vec![0u8; len];
+    r.read_exact(&mut body)?;
+    match (method.as_str(), path.as_str()) {
+        ("OPTIONS", _) => write!(c, "HTTP/1.1 204 No Content\r\nAccess-Control-Allow-Origin: *\r\nAccess-Control-Allow-Headers: *\r\nAccess-Control-Allow-Methods: GET, POST\r\nConnection: close\r\n\r\n"),
+        ("GET", "/v1/status") | ("GET", "/status") => {
+            let mut s = st.status.lock().unwrap().clone();
+            let m = vargfell_core::diag::memory();
+            s["live"] = json!({
+                "available_gb": m["available_gb"], "engine_swapped_gb": m["engine_swapped_gb"],
+                "flash_swap_gb": m["flash_swap_gb"], "gpu_share": vargfell_core::gpu::share(),
+            });
+            respond(&mut c, 200, &s)
+        }
+        ("GET", "/v1/diag") => respond(&mut c, 200, &vargfell_core::diag::system()),
+        ("POST", "/v1/tune") => {
+            {
+                let mut s = st.status.lock().unwrap();
+                if s["tune"]["state"] == "running" {
+                    return respond(&mut c, 409, &json!({"error": "already running"}));
+                }
+                s["tune"] = json!({"state": "running", "log": []});
+            }
+            let sta2 = sta.clone();
+            std::thread::spawn(move || run_tune(sta2));
+            respond(&mut c, 202, &json!({"ok": true}))
+        }
+        ("GET", "/v1/models") => respond(&mut c, 200, &json!({"object":"list","data":[{"id":"glimmer_1_5","object":"model","owned_by":"meta"}]})),
+        ("POST", "/v1/forget") => {
+            let v: Value = serde_json::from_slice(&body).unwrap_or(json!({}));
+            if let (Some(id), Ok(mut g)) = (v["session"].as_str(), st.engine.lock()) {
+                if let Some(e) = g.as_mut() {
+                    e.forget_session(id);
+                }
+            }
+            respond(&mut c, 200, &json!({"ok": true}))
+        }
+        ("POST", "/v1/cancel") => {
+            st.cancel.store(true, Ordering::Relaxed);
+            respond(&mut c, 200, &json!({"ok": true}))
+        }
+        ("POST", "/v1/chat/completions") => chat(c, st, &body),
+        _ => respond(&mut c, 404, &json!({"error": "not found"})),
+    }
+}
+
+fn chat(mut c: TcpStream, st: &State, body: &[u8]) -> std::io::Result<()> {
+    let req: Value = match serde_json::from_slice(body) {
+        Ok(v) => v,
+        Err(e) => return respond(&mut c, 400, &json!({"error": e.to_string()})),
+    };
+    let msgs: Vec<Message> = req["messages"]
+        .as_array()
+        .map(|a| {
+            a.iter()
+                .map(|m| Message {
+                    role: m["role"].as_str().unwrap_or("user").into(),
+                    content: match &m["content"] {
+                        Value::String(s) => s.clone(),
+                        Value::Array(parts) => parts.iter().filter_map(|p| p["text"].as_str()).collect::<Vec<_>>().join(""),
+                        _ => String::new(),
+                    },
+                    reasoning: m["reasoning_content"].as_str().or(m["reasoning"].as_str()).unwrap_or("").to_string(),
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    let stream = req["stream"].as_bool().unwrap_or(false);
+    let effort = req["reasoning_effort"].as_str().unwrap_or(&st.opts.effort).to_string();
+    let mut sampler = st.opts.sampler.clone();
+    if let Some(t) = req["temperature"].as_f64() {
+        sampler.temperature = t as f32;
+    }
+    if let Some(t) = req["top_p"].as_f64() {
+        sampler.top_p = t as f32;
+    }
+    let max_new = req["max_tokens"].as_u64().unwrap_or(8192) as usize;
+    let mut guard = st.engine.lock().unwrap();
+    let Some(engine) = guard.as_mut() else {
+        return respond(&mut c, 503, &json!({"error": "model still loading"}));
+    };
+    st.cancel.store(false, Ordering::Relaxed);
+    let engine_name = engine.model_name();
+    if let Some(sess) = req["vargfell_session"].as_str().or(req["user"].as_str()) {
+        engine.switch_session(sess);
+    }
+    let id = format!("chatcmpl-{}", std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis());
+    if stream {
+        write!(c, "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nCache-Control: no-cache\r\nAccess-Control-Allow-Origin: *\r\nConnection: close\r\n\r\n")?;
+    }
+    let mut content = String::new();
+    let mut reasoning = String::new();
+    let mut alive = true;
+    let send = |c: &mut TcpStream, v: Value| -> bool { write!(c, "data: {}\n\n", v).and_then(|_| c.flush()).is_ok() };
+    let params = GenParams { max_new, sampler };
+    let mut cs = c.try_clone()?;
+    let mut cs2 = c.try_clone()?;
+    let stats = engine.chat(
+        &msgs,
+        &chat_options(&effort),
+        &params,
+        &st.cancel,
+        &mut |done, total| {
+            if stream {
+                send(&mut cs2, json!({"id": id, "object": "vargfell.progress", "prefill": {"done": done, "total": total}}));
+            }
+        },
+        &mut |ev, s| {
+            if let Event::Text { channel, text } = ev {
+                let delta = if channel == "self" {
+                    reasoning.push_str(text);
+                    json!({"reasoning_content": text})
+                } else {
+                    content.push_str(text);
+                    json!({"content": text})
+                };
+                if stream && alive {
+                    alive = send(&mut cs, json!({
+                        "id": id, "object": "chat.completion.chunk", "model": engine_name,
+                        "choices": [{"index": 0, "delta": delta, "finish_reason": null}],
+                        "vargfell": {"tok_s": s.tok_per_sec(), "tokens": s.gen_tokens}
+                    }));
+                }
+            }
+            alive
+        },
+    );
+    let usage = json!({
+        "prompt_tokens": stats.prompt_tokens, "completion_tokens": stats.gen_tokens,
+        "vargfell": {"tok_s": stats.tok_per_sec(), "prefill_s": stats.prefill_secs, "reused": stats.reused_tokens,
+                   "passes": stats.passes, "drafted": stats.drafted, "accepted": stats.accepted,
+                   "per_pass": stats.per_pass(), "gen_s": stats.gen_secs, "fwd_s": stats.fwd_secs,
+                   "io_wait_s": stats.io_wait_secs, "draft_s": stats.draft_secs}
+    });
+    st.status.lock().unwrap()["last"] = usage["vargfell"].clone();
+    if stream {
+        send(&mut c, json!({"id": id, "object": "chat.completion.chunk", "choices": [{"index": 0, "delta": {}, "finish_reason": "stop"}], "usage": usage}));
+        write!(c, "data: [DONE]\n\n")?;
+        Ok(())
+    } else {
+        respond(&mut c, 200, &json!({
+            "id": id, "object": "chat.completion", "model": engine_name,
+            "choices": [{"index": 0, "message": {"role": "assistant", "content": content, "reasoning_content": reasoning}, "finish_reason": "stop"}],
+            "usage": usage
+        }))
+    }
+}
+
+/// The app's "Speed test": tune flash/cores/GPU, then time a short reply.
+fn run_tune(st: Arc<State>) {
+    let log = |m: &str| {
+        eprintln!("[tune] {m}");
+        let mut s = st.status.lock().unwrap();
+        if let Some(a) = s["tune"]["log"].as_array_mut() {
+            a.push(json!(m));
+        }
+        s["tune"]["message"] = json!(m);
+    };
+    let mut guard = st.engine.lock().unwrap();
+    let prev = vargfell_core::diag::Tune::load(&st.opts.model).unwrap_or_default();
+    let budget_gb = st.opts.budget as f64 / 1e9;
+    // the flash / thread sweep measures vgf/1 layer regions; Qwen4 files get the system report + timing
+    let mut rep = if vargfell_core::qwen4::store::is_vargfell2(&st.opts.model) {
+        json!({"system": vargfell_core::diag::system()})
+    } else {
+        match vargfell_core::diag::tune(&st.opts.model, &prev, budget_gb, log) {
+            Ok(r) => r.report,
+            Err(e) => {
+                st.status.lock().unwrap()["tune"] = json!({"state": "error", "message": e});
+                return;
+            }
+        }
+    };
+    if let Some(engine) = guard.as_mut() {
+        log("timing a short reply");
+        let msgs = vec![Message { role: "user".into(), content: "List the planets of the solar system, one per line.".into(), ..Default::default() }];
+        let mut sampler = st.opts.sampler.clone();
+        sampler.temperature = 0.0;
+        let params = GenParams { max_new: 48, sampler };
+        let cancel = AtomicBool::new(false);
+        engine.switch_session("__speedtest");
+        let s = engine.chat(&msgs, &chat_options("off"), &params, &cancel, &mut |_, _| {}, &mut |_, _| true);
+        engine.forget_session("__speedtest");
+        let passes = s.passes.max(1) as f64;
+        rep["generate"] = json!({
+            "tok_s": (s.tok_per_sec() * 100.0).round() / 100.0, "tokens": s.gen_tokens, "passes": s.passes,
+            "tokens_per_pass": (s.gen_tokens as f64 / passes * 100.0).round() / 100.0,
+            "s_per_pass": (s.gen_secs / passes * 100.0).round() / 100.0,
+            "storage_wait_pct": if s.gen_secs > 0.0 { (s.io_wait_secs / s.gen_secs * 100.0).round() } else { 0.0 },
+            "drafting_pct": if s.gen_secs > 0.0 { (s.draft_secs / s.gen_secs * 100.0).round() } else { 0.0 },
+            "prefill_s": (s.prefill_secs * 10.0).round() / 10.0,
+            "drafted": s.drafted, "accepted": s.accepted,
+        });
+    }
+    drop(guard);
+    let text = vargfell_core::diag::text_report(&rep);
+    st.status.lock().unwrap()["tune"] = json!({"state": "done", "report": rep, "text": text,
+        "note": "New settings apply when the engine restarts."});
+}

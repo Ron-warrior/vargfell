@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Themed-icon (Android 13+) mask: the Vargfell glyph inside the safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <group android:scaleX="0.56" android:scaleY="0.56" android:translateX="23.76" android:translateY="23.76">
+        <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd"
+            android:pathData="M18,8 L36,30 L72,30 L90,8 L94,46 L80,66 L66,90 L54,102 L42,90 L28,66 L14,46 Z
+                M28,48 L46,54 L33,59 Z
+                M80,48 L62,54 L75,59 Z
+                M47,86 L61,86 L54,95 Z"/>
+    </group>
+</vector>

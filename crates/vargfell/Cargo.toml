@@ -1,0 +1,20 @@
+[package]
+name = "vargfell"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+name = "vargfelljni"
+crate-type = ["cdylib"]
+path = "src/jni.rs"
+
+[[bin]]
+name = "vargfell"
+path = "src/main.rs"
+
+[dependencies]
+jni = { version = "0.21", default-features = false }
+libc = "0.2"
+vargfell-core = { path = "../vargfell-core" }
+serde_json = "1"
