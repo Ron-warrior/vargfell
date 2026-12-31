@@ -18,7 +18,7 @@ android {
         targetSdk = 35
         // CI passes the run number so every build can be installed over the previous one
         versionCode = (System.getenv("VARGFELL_VERSION_CODE") ?: "1").toInt()
-        versionName = System.getenv("VARGFELL_VERSION_NAME") ?: "0.1.0"
+        versionName = System.getenv("VARGFELL_VERSION_NAME") ?: "0.2.0"
         ndk { abiFilters += listOf("arm64-v8a") }
     }
     signingConfigs {

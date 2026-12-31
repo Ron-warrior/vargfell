@@ -3,7 +3,7 @@
 All notable changes to Vargfell. Versions follow `v<major>.<minor>.<patch>` tags; pushing a tag
 builds and publishes a GitHub Release.
 
-## [Unreleased]
+## [0.2.0] - 2026-12-31
 
 ### Changed
 - **NPU check, report v2** (DSP protocol 2): answers whether NPU decode can beat the CPU.
@@ -26,6 +26,8 @@ builds and publishes a GitHub Release.
 - `npu/build.sh` also runs the threaded / mapped / doorbell / VTCM / expert paths under qemu-hexagon against a
   simulated DSP runtime (`npu/test_rt.h`, Linux threads standing in for qurt threads). CI fails on any
   `RESULT FAIL`.
+- Build fix: `npu/test_kernels.c` avoids float division (the freestanding test binaries have no
+  `__hexagon_divsf3` libcall), so `npu/build.sh` builds with CI's clang 18.1.3.
 
 ### Added
 - **NPU check** (phase 0 of the Hexagon NPU backend, [docs/NPU.md](docs/NPU.md)): a screen in the app
