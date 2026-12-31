@@ -25,8 +25,40 @@ env:
   GRADLE_VERSION: "8.11.1"   # wrapper in android/gradle/wrapper
 
 jobs:
+  npu:
+    # Vargfell's own Hexagon cDSP library (NPU check + future NPU backend), built with upstream clang/lld
+    # from apt: no Qualcomm SDK, no Qualcomm files, no secrets. Its HVX kernels and FastRPC method
+    # marshaling are unit-tested under qemu-hexagon -cpu v73 (apt qemu-user, linux-user emulation).
+    name: NPU skel (Hexagon v73 HVX) + qemu-hexagon tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain (apt clang, lld, qemu-user)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang lld qemu-user binutils
+          clang --version
+          if command -v qemu-hexagon >/dev/null; then echo "QEMU_HEXAGON=qemu-hexagon" >> "$GITHUB_ENV";
+          else sudo apt-get install -y --no-install-recommends qemu-user-static && echo "QEMU_HEXAGON=qemu-hexagon-static" >> "$GITHUB_ENV"; fi
+      - name: Build libvargfell_skel.so and run the DSP kernel tests
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p build
+          sh npu/build.sh build/npu 2>&1 | tee build/npu-test.log
+          grep -q "RESULT PASS" build/npu-test.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vargfell-npu-skel
+          path: |
+            build/npu/libvargfell_skel.so
+            build/npu-test.log
+          if-no-files-found: error
+
   android:
     name: APK + Android engine (arm64-v8a)
+    needs: [npu]
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     env:
@@ -79,6 +111,19 @@ jobs:
           # in-process engine: EngineService (:engine process) loads it through JNI
           cp "$OUT/libvargfelljni.so" android/app/src/main/jniLibs/arm64-v8a/
           ls -la android/app/src/main/jniLibs/arm64-v8a/
+
+      # The DSP library ships inside the APK as an asset; the app copies it to its files dir and points
+      # the DSP loader (ADSP_LIBRARY_PATH) at it. Never committed, never a standalone release file.
+      - name: NPU skel into the APK assets
+        uses: actions/download-artifact@v4
+        with:
+          name: vargfell-npu-skel
+          path: build/npu-artifact
+      - run: |
+          mkdir -p android/app/src/main/assets/npu
+          cp build/npu-artifact/npu/libvargfell_skel.so android/app/src/main/assets/npu/ 2>/dev/null \
+            || cp "$(find build/npu-artifact -name libvargfell_skel.so | head -n1)" android/app/src/main/assets/npu/
+          ls -la android/app/src/main/assets/npu/
 
       - name: Signing key from secrets (optional)
         if: env.HAS_RELEASE_KEY == 'true'
@@ -140,6 +185,7 @@ jobs:
         run: |
           APK=$(find android/app/build/outputs/apk/release -name "*.apk" | head -n1)
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$APK"
+          unzip -l "$APK" | grep -q "assets/npu/libvargfell_skel.so" || { echo "NPU skel missing from the APK"; exit 1; }
           mkdir -p dist
           cp "$APK" "dist/vargfell-${VARGFELL_VERSION_NAME}.apk"
           cp target/aarch64-linux-android/release/vargfell "dist/vargfell-android-arm64"

@@ -24,7 +24,7 @@ import dev.vargfell.app.engine.Prefs
 
 /** Home: glanceable panels about the engine, like Hark's Home surface. */
 @Composable
-fun HomeScreen(vm: ChatViewModel, onBack: () -> Unit) {
+fun HomeScreen(vm: ChatViewModel, onBack: () -> Unit, onNpu: () -> Unit = {}) {
     val g = LocalVargfell.current
     val ctx = LocalContext.current
     val s = vm.status
@@ -85,6 +85,12 @@ fun HomeScreen(vm: ChatViewModel, onBack: () -> Unit) {
                 if (s.availableGb > 0) Small("%.1f GB RAM free".format(s.availableGb))
             }
             PhoneSetupPanel(vm)
+            Panel("NPU (Hexagon)", Modifier.fillMaxWidth()) {
+                Big("NPU check")
+                Small("Tests whether Vargfell can run its own kernels on the Snapdragon's NPU (phase 0). Runs in a separate process.")
+                Spacer(Modifier.height(8.dp))
+                Chip("Open NPU check") { onNpu() }
+            }
             Panel("Screen", Modifier.fillMaxWidth()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {

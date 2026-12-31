@@ -16,6 +16,9 @@
         android:usesCleartextTraffic="true"
         android:networkSecurityConfig="@xml/network_security"
         android:theme="@style/Theme.Vargfell">
+        <!-- the phone's FastRPC client (Hexagon NPU). Android 12+ only lets apps load vendor libraries they
+             declare; optional, so the app still installs on phones without it. -->
+        <uses-native-library android:name="libcdsprpc.so" android:required="false" />
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -34,5 +37,10 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="On-device LLM inference engine" />
         </service>
+        <!-- NPU check runs here: a DSP/driver fault or a memory kill ends this process, not the app -->
+        <service
+            android:name=".npu.NpuCheckService"
+            android:process=":npu"
+            android:exported="false" />
     </application>
 </manifest>

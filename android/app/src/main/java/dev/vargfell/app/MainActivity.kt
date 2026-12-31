@@ -69,10 +69,14 @@ class MainActivity : ComponentActivity() {
                     onDispose { view.keepScreenOn = false }
                 }
                 var home by remember { mutableStateOf(false) }
-                BackHandler(enabled = home) { home = false }
+                var npu by remember { mutableStateOf(false) }
+                BackHandler(enabled = home && !npu) { home = false }
+                BackHandler(enabled = npu) { npu = false }
                 when {
-                    !vm.modelInstalled -> SetupScreen(vm)
-                    home -> HomeScreen(vm) { home = false }
+                    // reachable without a model: the NPU check needs only the APK
+                    npu -> NpuScreen { npu = false }
+                    !vm.modelInstalled -> SetupScreen(vm) { npu = true }
+                    home -> HomeScreen(vm, onBack = { home = false }, onNpu = { npu = true })
                     else -> ChatScreen(vm) { home = true }
                 }
             }
@@ -81,7 +85,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun SetupScreen(vm: ChatViewModel) {
+fun SetupScreen(vm: ChatViewModel, onNpu: () -> Unit = {}) {
     val g = LocalVargfell.current
     val ctx = androidx.compose.ui.platform.LocalContext.current
     Column(
@@ -104,6 +108,9 @@ fun SetupScreen(vm: ChatViewModel) {
         Spacer(Modifier.height(8.dp))
         Text(Paths.vargfellDir(ctx).absolutePath, style = MaterialTheme.typography.labelSmall, color = g.accent)
         Spacer(Modifier.height(16.dp))
-        Chip("I've copied it: check again") { vm.rescan() }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Chip("I've copied it: check again") { vm.rescan() }
+            Chip("NPU check") { onNpu() }
+        }
     }
 }

@@ -26,5 +26,11 @@ by the user, under their own licenses:
    https://github.com/p-e-w/heretic).
    This is an abliterated ("uncensored") model; users are responsible for their outputs.
 
+NPU code (npu/, crates/vargfell-core/src/npu.rs) is original work. It uses FastRPC ABI
+constants from quic/fastrpc inc/remote.h (BSD-3-Clause, https://github.com/quic/fastrpc), and
+follows hexagon-qwen4 (MIT, https://github.com/afsozer/hexagon-qwen4) for the zero-SDK
+QuRT linker-script layout and the HAP_power_set DCVS/bus request layout. No Qualcomm SDK files
+or binaries are included; the app uses the phone's own libcdsprpc.so.
+
 Rust dependencies (serde_json, fancy-regex, libc, jni) and the Android libraries (AndroidX,
 Jetpack Compose, Kotlin coroutines) are used under their own licenses (MIT / Apache-2.0).

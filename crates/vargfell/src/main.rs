@@ -18,6 +18,8 @@ USAGE:
   vargfell serve   <model.vgf> [options] [--port 8378] [--host 127.0.0.1]
   vargfell bench   <model.vgf> [options]
   vargfell diag                                (phone memory / clocks / thermal report)
+  vargfell npu-check [--skel-dir DIR] [--out FILE] [--big-mem]
+                                               (Hexagon NPU phase-0 probe; DIR holds libvargfell_skel.so)
   vargfell qwen4-convert <Qwen4 HF dir> <out.vgf> [--imatrix DIR] [--experts q4a|q6s|q8] [--ple q8] [--ple-file out.ple] [--set PAT=TYPE]
   vargfell qwen4-convert-ple <Qwen4 HF dir> <out.ple> [--ple q8]
       Vargfell d16 recipe: qwen4-convert-ple first, then
@@ -148,12 +150,31 @@ pub fn run(args: Vec<String>) {
         "chat" => cmd_chat(parse(rest)),
         "bench" => cmd_bench(parse(rest)),
         "diag" => println!("{}", serde_json::to_string_pretty(&vargfell_core::diag::system()).unwrap()),
+        "npu-check" => cmd_npu_check(rest),
         "serve" => {
             let o = parse(rest);
             server::serve(o);
         }
         _ => eprint!("{USAGE}"),
     }
+}
+
+/// Same probes as the app's NPU screen, for adb shell / Termux:
+///   ADSP_LIBRARY_PATH is set from --skel-dir (default: the current directory).
+fn cmd_npu_check(args: &[String]) {
+    let mut o = vargfell_core::npu::CheckOpts { skel_dir: ".".into(), report_path: String::new(), big_mem: false };
+    let mut i = 0;
+    while i < args.len() {
+        match args[i].as_str() {
+            "--skel-dir" if i + 1 < args.len() => { o.skel_dir = args[i + 1].clone(); i += 1; }
+            "--out" if i + 1 < args.len() => { o.report_path = args[i + 1].clone(); i += 1; }
+            "--big-mem" => o.big_mem = true,
+            x => { eprintln!("npu-check: unknown argument {x}"); return; }
+        }
+        i += 1;
+    }
+    if let Ok(p) = std::fs::canonicalize(&o.skel_dir) { o.skel_dir = p.to_string_lossy().into_owned(); }
+    print!("{}", vargfell_core::npu::run_check(&o));
 }
 
 fn cmd_chat(o: Opts) {

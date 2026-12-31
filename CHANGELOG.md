@@ -3,6 +3,27 @@
 All notable changes to Vargfell. Versions follow `v<major>.<minor>.<patch>` tags; pushing a tag
 builds and publishes a GitHub Release.
 
+## [Unreleased]
+
+### Added
+- **NPU check** (phase 0 of the Hexagon NPU backend, [docs/NPU.md](docs/NPU.md)): a screen in the app
+  (Home → NPU check, also on the setup screen) that opens an unsigned FastRPC session on the
+  compute DSP and runs Vargfell's own HVX code. It reports DSP capabilities (HVX, VTCM, HMX), VTCM
+  query/acquire, FastRPC round-trip latency (1,000 calls), the q8 × x2 dot kernel against the CPU
+  reference (bit-exact, golden checksum), INT8 and FP16 (qf16) HVX ops, DSP read bandwidth (default
+  and turbo votes) and rpcmem/dma-buf buffers of 256 MB to 3.75 GB mapped by the DSP. Each result
+  shows its numbers and hex error codes, and **Copy report** copies the plain-text report. It runs in
+  a separate `:npu` process, so a failure cannot crash the app.
+- `npu/`: the DSP library `libvargfell_skel.so` (Hexagon v73, HVX-128B), built with upstream
+  clang/lld with no Qualcomm SDK and no Qualcomm files. Optional DSP runtime symbols are weak imports.
+- `crates/vargfell-core/src/npu.rs`: FastRPC host side (dlopen of the phone's `libcdsprpc.so`,
+  unsigned-PD session, rpcmem buffers, `fastrpc_mmap`, capability queries) and the check.
+  CLI: `vargfell npu-check --skel-dir DIR [--big-mem]`.
+- Manifest: `<uses-native-library android:name="libcdsprpc.so" android:required="false"/>`.
+- CI: new `npu` job (apt clang, lld, qemu-user; no secrets) builds the DSP library, runs its unit
+  tests under `qemu-hexagon -cpu v73`, and the APK job packs the library into
+  `assets/npu/`.
+
 ## [0.1.0] - 2026-12-30
 
 First release as Vargfell, a separate app from the author's earlier engine (Glint).

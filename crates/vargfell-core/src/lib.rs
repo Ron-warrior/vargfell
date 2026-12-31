@@ -7,6 +7,7 @@ pub mod cpu;
 pub mod diag;
 pub mod engine;
 pub mod mmap;
+pub mod npu;
 pub mod num;
 pub mod pool;
 pub mod qwen4;

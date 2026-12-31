@@ -32,3 +32,22 @@ pub extern "system" fn Java_dev_vargfell_app_engine_NativeEngine_run(mut env: JN
         eprintln!("[vargfell] engine panicked");
     }
 }
+
+/// `NpuNative.runCheck(skelDir, reportPath, flags)`: the phase-0 NPU check (vargfell_core::npu).
+/// Called in the app's separate `:npu` process, so a DSP or driver fault can never take the app down.
+/// flags bit 0 = run the 2 GB / 3 GB / 3.75 GB shared-buffer tests. Returns the plain-text report.
+#[no_mangle]
+pub extern "system" fn Java_dev_vargfell_app_npu_NpuNative_runCheck(
+    mut env: JNIEnv,
+    _c: JClass,
+    skel_dir: JString,
+    report: JString,
+    flags: jni::sys::jint,
+) -> jni::sys::jstring {
+    let skel_dir: String = env.get_string(&skel_dir).map(|s| s.into()).unwrap_or_default();
+    let report_path: String = env.get_string(&report).map(|s| s.into()).unwrap_or_default();
+    let opts = vargfell_core::npu::CheckOpts { skel_dir, report_path, big_mem: flags & 1 != 0 };
+    let txt = std::panic::catch_unwind(|| vargfell_core::npu::run_check(&opts))
+        .unwrap_or_else(|_| "Vargfell NPU check: internal error (panic)\nEND\n".into());
+    env.new_string(txt).map(|s| s.into_raw()).unwrap_or(std::ptr::null_mut())
+}

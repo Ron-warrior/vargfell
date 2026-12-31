@@ -22,6 +22,9 @@ built for the **Xiaomi Poco F6 (12 GB)** / Redmi Turbo 3 (Snapdragon 8s Gen 3, U
   app's own `:engine` process so HyperOS schedules it as top-app), Speed test, HyperOS setup panel (battery, Autostart, Memory extension,
   thermal headroom), keep-screen-on.
 - Chat caches are reused across turns and parked on disk when you switch chats.
+- **NPU check** (Home → NPU check): tests whether Vargfell can run its own code on the Snapdragon's
+  Hexagon NPU (unsigned FastRPC session, HVX kernels, latency, bandwidth, shared memory), with a
+  report you can copy. Phase 0 of the NPU backend: see [docs/NPU.md](docs/NPU.md).
 
 ## Phone requirements
 
@@ -141,6 +144,9 @@ pull request, manual run and `v*` tag. It needs no secrets or settings:
   Termux / `adb shell`) and `libvargfelljni.so`.
 - **vargfell-linux-arm64-static**: static musl CLI for any arm64 Linux (best effort).
 - **vargfell-linux-x86_64**: CLI for a Linux PC / WSL, for converting the model (best effort).
+- **vargfell-npu-skel**: `libvargfell_skel.so`, Vargfell's own Hexagon v73 DSP library (built with
+  apt clang/lld, no Qualcomm SDK; unit-tested under `qemu-hexagon -cpu v73`). It is also inside the
+  APK as `assets/npu/libvargfell_skel.so`.
 - Pushing a tag such as `v0.1.0` also publishes these files as a GitHub Release.
 
 Locally:
@@ -151,6 +157,8 @@ cargo build --release -p vargfell                       # host CLI
 export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER=$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android29-clang
 cargo build --release --target aarch64-linux-android -p vargfell
 cp target/aarch64-linux-android/release/libvargfelljni.so android/app/src/main/jniLibs/arm64-v8a/
+sh npu/build.sh build/npu                               # DSP library + qemu-hexagon tests (apt: clang lld qemu-user)
+mkdir -p android/app/src/main/assets/npu && cp build/npu/libvargfell_skel.so android/app/src/main/assets/npu/
 cd android && ./gradlew assembleRelease
 ```
 
@@ -160,6 +168,7 @@ CLI:
 vargfell chat  out/vargfell-dsq163-d16.vgf --effort high
 vargfell serve out/vargfell-dsq163-d16.vgf --port 8378     # OpenAI-compatible /v1/chat/completions (SSE)
 vargfell qwen4-eval <model.vgf> <tokens.json> --ref <ref_lp dir> [--routes DIR]   # quality gate
+vargfell npu-check --skel-dir DIR [--big-mem]               # Hexagon NPU probe (adb shell), see docs/NPU.md
 ```
 
 ## Layout
@@ -167,15 +176,18 @@ vargfell qwen4-eval <model.vgf> <tokens.json> --ref <ref_lp dir> [--routes DIR] 
 - `crates/vargfell-core`: the engine. `qwen4/` (Qwen4-35B-A3B: convert, quant kernels incl.
   x2 activations, store, model, MTP, chat template, tiktoken tokenizer), `zfile.rs` (lossless
   vgfz container), shared helpers (`chat.rs`, `engine.rs`, `sampler.rs`, `pool.rs`, `num.rs`,
-  `mmap.rs`, `safetensors.rs`), `cpu.rs`, `diag.rs`.
+  `mmap.rs`, `safetensors.rs`), `cpu.rs`, `diag.rs`, `npu.rs` (Hexagon FastRPC host side + NPU check).
+- `npu/`: Vargfell's Hexagon cDSP library (HVX kernels, FastRPC entry point) and its qemu-hexagon tests.
 - `crates/vargfell`: CLI, OpenAI-compatible server, and the JNI library the app loads.
 - `android/`: Kotlin / Jetpack Compose app.
 - `tools/`: Python reference implementations used to validate the engine (NumPy / PyTorch).
-- `docs/`: [FORMAT.md](docs/FORMAT.md) (file formats), [GATE.md](docs/GATE.md) (quality gates).
+- `docs/`: [FORMAT.md](docs/FORMAT.md) (file formats), [GATE.md](docs/GATE.md) (quality gates),
+  [NPU.md](docs/NPU.md) (Hexagon NPU plan and the NPU check).
 
 ## Not yet
 
-Image and video input (the model's vision encoder). On-phone speed numbers for Vargfell.
+Image and video input (the model's vision encoder). On-phone speed numbers for Vargfell. NPU
+compute (the NPU check is phase 0; HVX kernels in the engine are phase 1, HMX phase 3).
 
 ## License and credits
 

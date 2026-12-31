@@ -34,3 +34,6 @@ models/
 *.jks
 *.keystore
 keystore.properties
+
+# built by npu/build.sh (CI copies the skel into the APK assets)
+android/app/src/main/assets/npu/
