@@ -38,8 +38,8 @@ static void puth(uint32_t v) { char b[11] = "0x00000000"; for (int i = 0; i < 8;
 static uint32_t st;
 static uint32_t nxt(void) { st = st * 1664525u + 1013904223u; return st; }
 static int8_t rnd8(void) { int v = (int)((nxt() >> 24) & 0xff) - 128; return v == -128 ? -127 : (int8_t)v; }
-static float rndscale(void) { return (float)((nxt() >> 8) & 0xffff) / 65536.0f * 0.01f + 1e-4f; }
-static uint16_t rndh(void) { return vgf_f2h((float)((nxt() >> 8) & 0xffff) / 65536.0f * 4.0f - 2.0f); }
+static float rndscale(void) { return (float)((nxt() >> 8) & 0xffff) * 0x1p-16f * 0.01f + 1e-4f; }
+static uint16_t rndh(void) { return vgf_f2h((float)((nxt() >> 8) & 0xffff) * 0x1p-16f * 4.0f - 2.0f); }
 
 static int8_t W[ROWS * K] __attribute__((aligned(128)));
 static int8_t Q1[K + 128] __attribute__((aligned(128)));
@@ -262,7 +262,7 @@ static void make_xact(uint8_t *dst, uint32_t k) {
         for (uint32_t j = 0; j < 32; j++) { a += q1[g * 32 + j]; b += q2[g * 32 + j]; }
         c1[g] = 128 * a;
         c2[g] = 128 * b;
-        float xd2 = rndscale() / 254.0f;
+        float xd2 = rndscale() * (1.0f / 254.0f); // no float divide: freestanding test binaries have no __hexagon_divsf3
         xa[g] = 254.0f * xd2;
         xb[g] = xd2;
     }
