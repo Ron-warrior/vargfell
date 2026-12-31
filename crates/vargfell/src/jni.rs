@@ -33,9 +33,9 @@ pub extern "system" fn Java_dev_vargfell_app_engine_NativeEngine_run(mut env: JN
     }
 }
 
-/// `NpuNative.runCheck(skelDir, reportPath, flags)`: the phase-0 NPU check (vargfell_core::npu).
+/// `NpuNative.runCheck(skelDir, reportPath, flags)`: the NPU check, report v2 (vargfell_core::npu).
 /// Called in the app's separate `:npu` process, so a DSP or driver fault can never take the app down.
-/// flags bit 0 = run the 2 GB / 3 GB / 3.75 GB shared-buffer tests. Returns the plain-text report.
+/// flags bit 0 = run the 1.5 GB / 2 GB / 3 GB / 3.75 GB shared-buffer tests. Returns the plain-text report.
 #[no_mangle]
 pub extern "system" fn Java_dev_vargfell_app_npu_NpuNative_runCheck(
     mut env: JNIEnv,

@@ -23,7 +23,7 @@ import dev.vargfell.app.npu.NpuCheck
 import kotlinx.coroutines.delay
 
 /**
- * "NPU check": runs the phase-0 Hexagon probes (vargfell_core::npu) in the separate :npu process and shows
+ * "NPU check": runs the Hexagon probes (report v2) (vargfell_core::npu) in the separate :npu process and shows
  * each result with its numbers and hex error codes, plus a plain-text report to copy and paste back.
  */
 @Composable
@@ -78,15 +78,16 @@ fun NpuScreen(onBack: () -> Unit) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Panel("Hexagon NPU (compute DSP)", Modifier.fillMaxWidth()) {
                 Small(
-                    "Checks whether Vargfell can use your Snapdragon's NPU: opens an unsigned FastRPC session on the " +
-                        "compute DSP, runs Vargfell's own HVX kernels (q8 x x2 dot, INT8, FP16), and measures call latency, " +
-                        "read bandwidth and how much shared memory the DSP can map. It runs in a separate process, so a " +
-                        "failure cannot crash the app. Takes up to a minute; keep this screen open."
+                    "Checks whether Vargfell's NPU decode can beat the CPU: opens an unsigned FastRPC session on the " +
+                        "compute DSP, runs Vargfell's own HVX kernels, and measures read bandwidth on 1-4 DSP threads under " +
+                        "four power settings, call and shared-memory doorbell latency, VTCM, and a Qwen4 expert benchmark " +
+                        "on the NPU and on the CPU (1 GB of test weights). It runs in a separate process, so a failure " +
+                        "cannot crash the app. Takes 1-2 minutes; keep this screen open and the phone unplugged and cool."
                 )
                 Spacer(Modifier.height(10.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("Big memory tests (2 GB, 3 GB, 3.75 GB)", color = g.text, style = MaterialTheme.typography.bodyMedium)
+                        Text("Big memory tests (1.5 GB, 2 GB, 3 GB, 3.75 GB)", color = g.text, style = MaterialTheme.typography.bodyMedium)
                         Small("Skipped automatically when there isn't enough free RAM.")
                     }
                     Switch(checked = bigMem, onCheckedChange = { bigMem = it }, enabled = !running)
@@ -142,7 +143,7 @@ private fun ResultLine(line: String) {
         else -> null
     }
     if (color == null) {
-        val strong = line.startsWith("SUMMARY") || line.startsWith("Vargfell")
+        val strong = line.startsWith("SUMMARY") || line.startsWith("Vargfell") || line.startsWith("expert =")
         Text(line, style = MaterialTheme.typography.labelSmall, color = if (strong) g.text else g.muted)
         return
     }

@@ -9,11 +9,11 @@ import android.os.Process
 import java.io.File
 
 /**
- * Phase-0 NPU check (docs/NPU.md). The native side is vargfell_core::npu::run_check in libvargfelljni.so; the
+ * NPU check, report v2 (docs/NPU.md). The native side is vargfell_core::npu::run_check in libvargfelljni.so; the
  * DSP side is assets/npu/libvargfell_skel.so (built in CI from npu/ with upstream clang, no Qualcomm SDK).
  *
  * It runs in its own `:npu` process (see AndroidManifest.xml): a DSP crash, a driver fault or Android
- * reclaiming the memory of a 3.75 GB buffer test can only end that process, never the app. Progress is
+ * reclaiming the memory of a 1 GB expert pool or a 3.75 GB buffer test can only end that process, never the app. Progress is
  * shared through files: the native code rewrites [reportFile] line by line, [stateFile] says
  * running / done / error, and the UI polls both. A fresh process is used for every run (the service kills
  * its own process when done), which also releases the DSP session.
@@ -74,7 +74,7 @@ object NpuNative {
         System.loadLibrary("vargfelljni")
     }
 
-    /** flags bit 0 = big shared-memory tests (2 GB, 3 GB, 3.75 GB). Returns the plain-text report. */
+    /** flags bit 0 = big shared-memory tests (1.5 GB, 2 GB, 3 GB, 3.75 GB). Returns the plain-text report. */
     @JvmStatic
     external fun runCheck(skelDir: String, reportPath: String, flags: Int): String
 }

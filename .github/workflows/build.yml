@@ -48,6 +48,7 @@ jobs:
           mkdir -p build
           sh npu/build.sh build/npu 2>&1 | tee build/npu-test.log
           grep -q "RESULT PASS" build/npu-test.log
+          ! grep -q "RESULT FAIL" build/npu-test.log
       - uses: actions/upload-artifact@v4
         with:
           name: vargfell-npu-skel

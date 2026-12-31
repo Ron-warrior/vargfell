@@ -29,5 +29,11 @@ $CC --target=hexagon-unknown-linux-musl $HVX $COMMON -nostdlib -static -fuse-ld=
 # the fp16 (qf16) path is compiled and linked too, so a codegen problem shows up here even though qemu can't run it
 $CC --target=hexagon-unknown-linux-musl $HVX $COMMON -nostdlib -static -fuse-ld=lld -Wl,-e,_start \
   -o "$OUT/test_kernels_qf16" "$HERE/test_kernels.c"
+# the same tests plus the threaded / mapped / doorbell / VTCM / expert paths against a simulated DSP runtime
+# (npu/test_rt.h: Linux clone() threads stand in for qurt threads)
+$CC --target=hexagon-unknown-linux-musl $HVX $COMMON -nostdlib -static -fuse-ld=lld -Wl,-e,_start \
+  -DVGF_TEST_NO_QF16 -DVGF_TEST_RT -o "$OUT/test_rt" "$HERE/test_kernels.c"
 if $QEMU -cpu help 2>/dev/null | grep -q v73; then CPU="-cpu v73"; else CPU=""; echo "(qemu has no v73 model; using its default CPU)"; fi
 $QEMU $CPU "$OUT/test_kernels"
+echo "== simulated-runtime tests"
+$QEMU $CPU "$OUT/test_rt"

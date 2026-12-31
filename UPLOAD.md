@@ -3,7 +3,7 @@
 You only need to upload the files. GitHub Actions then builds the APK and the native binaries by
 itself (Actions tab → **build**). No secrets or settings are needed.
 
-This repository has 80 files in 30 folders, including **hidden** ones that start with a
+This repository has 81 files in 30 folders, including **hidden** ones that start with a
 dot: `.github/` (the build workflow: without it nothing gets built), `.cargo/` (CPU flags for
 the Snapdragon build) and `.gitignore`.
 

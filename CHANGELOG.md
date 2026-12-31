@@ -5,6 +5,28 @@ builds and publishes a GitHub Release.
 
 ## [Unreleased]
 
+### Changed
+- **NPU check, report v2** (DSP protocol 2): answers whether NPU decode can beat the CPU.
+  - DSP read bandwidth on the FastRPC thread and on 1-4 worker threads (`qurt_thread_create`, one HVX
+    context each) under four power settings (default, turbo, max, burst), plus `l2fetch` prefetch.
+  - FastRPC round trip again after the power votes, and a **persistent doorbell**: a long-running DSP call
+    polls a shared rpcmem word, the host spins on the echo (10,000 trips, min / median / p99), with and
+    without cache maintenance. The DSP server always exits (stop word, idle timeout, max time).
+  - VTCM: acquires what is available (4 MB on the F6) instead of 8 MB; six acquire strategies probed; a
+    staging benchmark (DDR vs VTCM-resident vs HVX copy + compute).
+  - **Expert matvec benchmark**: one Qwen4 expert (gate_up 1024 × 2048 + down 2048 × 512, q8 × x2) at
+    T = 1 and T = 3 tokens over a 1 GB pool of random experts, on 1-4 DSP threads (new HVX kernel
+    `vgf_mv_x2`, checked against the CPU kernel first) and on 1/2/4/all big CPU cores with the engine's own
+    NEON kernel, with a VERDICT line (µs per expert, GB/s, ms/token cap).
+  - Fixed: a failed VTCM acquire was shown as PASS; the FP16 (qf16) test now uses the two-rounding bound
+    and reports INFO instead of FAIL when the hardware rounds differently (FP16 is not on the decode path);
+    the turbo power request is written with the correct `HAP_power_request_t` byte offsets.
+  - Big-memory tests need only buffer + 0.75 GB free (was 1.5 GB) and include 1.5 GB.
+  - If the DSP process crashes during a step, the check opens a new session and continues.
+- `npu/build.sh` also runs the threaded / mapped / doorbell / VTCM / expert paths under qemu-hexagon against a
+  simulated DSP runtime (`npu/test_rt.h`, Linux threads standing in for qurt threads). CI fails on any
+  `RESULT FAIL`.
+
 ### Added
 - **NPU check** (phase 0 of the Hexagon NPU backend, [docs/NPU.md](docs/NPU.md)): a screen in the app
   (Home → NPU check, also on the setup screen) that opens an unsigned FastRPC session on the

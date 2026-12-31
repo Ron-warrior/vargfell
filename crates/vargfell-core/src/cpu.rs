@@ -167,6 +167,29 @@ pub fn pin_current_to_all() {
     }
 }
 
+/// Pin the calling thread to `cpus` (no-op when empty or VARGFELL_NO_PIN is set).
+pub fn pin_current_to(cpus: &[usize]) {
+    if std::env::var_os("VARGFELL_NO_PIN").is_none() {
+        pin(cpus);
+    }
+}
+
+/// `cpus` sorted fastest first (cpu_capacity, else cpuinfo_max_freq; ties keep the higher CPU number first,
+/// which is where Snapdragon puts its prime core).
+pub fn by_capacity(cpus: &[usize]) -> Vec<usize> {
+    let mut v: Vec<(usize, u64)> = cpus
+        .iter()
+        .map(|&c| {
+            let cap = read_num(format!("/sys/devices/system/cpu/cpu{c}/cpu_capacity"))
+                .or_else(|| read_num(format!("/sys/devices/system/cpu/cpu{c}/cpufreq/cpuinfo_max_freq")))
+                .unwrap_or(0);
+            (c, cap)
+        })
+        .collect();
+    v.sort_by(|a, b| b.1.cmp(&a.1).then(b.0.cmp(&a.0)));
+    v.into_iter().map(|x| x.0).collect()
+}
+
 /// Default compute threads: one per allowed big core; when the cpuset leaves
 /// fewer than two big cores, every allowed core.
 pub fn default_threads() -> usize {
