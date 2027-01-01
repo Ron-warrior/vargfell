@@ -1,0 +1,23 @@
+[chain 01-01 01:21:33] bench_plecache done
+[chain 01-01 01:21:33] smoke
+[chain 01-01 01:38:31] smoke exit 0
+[chain 01-01 01:38:31] calib_plecache attempt 1
+[chain 01-01 01:47:57] calib_plecache done
+[chain 01-01 01:47:58] calib_en attempt 1
+[chain 01-01 02:32:06] calib_en done
+[chain 01-01 02:32:06] sweep attempt 1
+[chain 01-01 02:42:05] sweep done
+[chain 01-01 02:42:05] alloc_c29 attempt 1
+[chain 01-01 02:43:14] alloc_c29 done
+[chain 01-01 02:43:14] build_c29 attempt 1
+[chain 01-01 02:43:46] build_c29 attempt 2
+[chain 01-01 04:43:26] relaunch after VM reset (agent keep-alive)
+[chain 01-01 04:43:26] bench_plecache done
+[chain 01-01 04:43:26] smoke
+[chain 01-01 04:44:50] smoke re-run aborted (already passed 01:38; added bench/smoke.ok marker); relaunch
+[chain 01-01 04:44:50] bench_plecache done
+[chain 01-01 04:44:50] calib_plecache done
+[chain 01-01 04:44:50] calib_en done
+[chain 01-01 04:44:50] sweep done
+[chain 01-01 04:44:50] alloc_c29 done
+[chain 01-01 04:44:50] build_c29 attempt 1

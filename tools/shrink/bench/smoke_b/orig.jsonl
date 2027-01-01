@@ -1,0 +1,10 @@
+{"id": "arc:Mercury_7283833", "bench": "arc_challenge", "cat": null, "lp": [-13.87578, -14.19999, -13.1633, -14.09347], "pred": 2, "gold": 1, "correct": 0, "letter_mass": 4.299431566323619e-06}
+{"id": "arc:Mercury_SC_408706", "bench": "arc_challenge", "cat": null, "lp": [-13.85527, -14.15614, -13.12057, -14.12388], "pred": 2, "gold": 1, "correct": 0, "letter_mass": 4.410581823321991e-06}
+{"id": "arc:Mercury_7218015", "bench": "arc_challenge", "cat": null, "lp": [-13.86242, -14.14351, -13.09245, -14.06089], "pred": 2, "gold": 3, "correct": 0, "letter_mass": 4.517665274761384e-06}
+{"id": "arc:Mercury_7228725", "bench": "arc_challenge", "cat": null, "lp": [-13.85808, -14.27844, -13.12561, -14.12723], "pred": 2, "gold": 2, "correct": 1, "letter_mass": 4.313460522098467e-06}
+{"id": "gsm8k:1278", "bench": "gsm8k", "nll_sum": 748.3235473632812, "n_tok": 60}
+{"id": "gsm8k:900", "bench": "gsm8k", "nll_sum": 831.1445922851562, "n_tok": 66}
+{"id": "mmlupro:6115", "bench": "mmlu_pro", "cat": "health", "lp": [-14.02634, -14.13163, -13.15677, -13.95854, -13.63975, -12.3514, -13.55261, -13.83833], "pred": 5, "gold": 1, "correct": 0, "letter_mass": 1.213193991134176e-05}
+{"id": "mmlupro:7601", "bench": "mmlu_pro", "cat": "economics", "lp": [-14.01703, -14.03029, -13.18232, -14.01056, -13.5187, -12.2322, -13.35912, -13.62413, -14.17975], "pred": 5, "gold": 0, "correct": 0, "letter_mass": 1.4031253158464096e-05}
+{"id": "mmlupro:3584", "bench": "mmlu_pro", "cat": "chemistry", "lp": [-13.96556, -14.22798, -13.24654, -14.21762, -13.64567, -12.40638, -13.45013, -14.10994, -14.53284, -14.02138], "pred": 5, "gold": 7, "correct": 0, "letter_mass": 1.2723539839498699e-05}
+{"id": "mmlupro:1919", "bench": "mmlu_pro", "cat": "law", "lp": [-14.06668, -14.22771, -13.13615, -14.08398, -13.44996, -12.29054, -13.59374, -13.77329, -14.30945, -13.94656], "pred": 5, "gold": 8, "correct": 0, "letter_mass": 1.3992382264405023e-05}

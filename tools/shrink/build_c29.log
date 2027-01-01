@@ -1,0 +1,23 @@
+01-01 02:43:14 {"name": "c29", "G": 32, "bits_choices": [3, 4, 5, 6], "budget_gb": 16.11, "experts_gb": 16.11, "avg_code_bits": 3.501, "avg_bits_incl_scales": 4.001, "hist": {"3": 5123, "4": 5105, "5": 12, "6": 0}, "routed_share_by_bits": {"3": 0.24591069104935404, "4": 0.741406613068129, "5": 0.012682695882516963, "6": 0.0}, "alpha_routing_shrink": 0.4, "sweep": "/workspace/projects/2554668e-f762-41d0-b4cc-d100d6bf4281/notes/shrink/sweep.json", "english_routing": {"calib_tokens": 10759, "never_routed_experts": 96, "top32_share_mean": 0.345628078817734}}
+EXIT=0
+EXIT=143
+01-01 02:47:51 L0 built in 236s bits hist {3: 234, 4: 22} method {3: 'gptq', 4: 'gptq'}
+01-01 02:52:09 L1 built in 257s bits hist {3: 239, 4: 17} method {3: 'gptq', 4: 'gptq'}
+01-01 04:50:33 L2 built in 267s bits hist {3: 251, 4: 5} method {3: 'gptq', 4: 'gptq'}
+01-01 04:55:00 L3 built in 267s bits hist {3: 225, 4: 30, 5: 1} method {3: 'gptq', 4: 'gptq', 5: 'gptq'}
+01-01 04:59:20 L4 built in 260s bits hist {3: 231, 4: 25} method {3: 'gptq', 4: 'gptq'}
+01-01 05:03:49 L5 built in 269s bits hist {3: 214, 4: 42} method {3: 'gptq', 4: 'gptq'}
+01-01 05:08:17 L6 built in 269s bits hist {3: 218, 4: 38} method {3: 'gptq', 4: 'gptq'}
+01-01 05:13:03 L7 built in 286s bits hist {3: 226, 4: 30} method {3: 'gptq', 4: 'gptq'}
+01-01 05:17:25 L8 built in 262s bits hist {3: 111, 4: 145} method {3: 'gptq', 4: 'gptq'}
+01-01 05:21:59 L9 built in 274s bits hist {3: 109, 4: 147} method {3: 'gptq', 4: 'gptq'}
+01-01 05:26:22 L10 built in 264s bits hist {3: 122, 4: 134} method {3: 'gptq', 4: 'gptq'}
+01-01 05:30:46 L11 built in 264s bits hist {3: 102, 4: 154} method {3: 'gptq', 4: 'gptq'}
+01-01 05:35:35 L12 built in 288s bits hist {3: 110, 4: 146} method {3: 'gptq', 4: 'gptq'}
+01-01 05:39:54 L13 built in 260s bits hist {3: 109, 4: 146, 5: 1} method {3: 'gptq', 4: 'gptq', 5: 'gptq'}
+01-01 05:44:20 L14 built in 266s bits hist {3: 85, 4: 171} method {3: 'gptq', 4: 'gptq'}
+01-01 05:48:45 L15 built in 265s bits hist {3: 114, 4: 142} method {3: 'gptq', 4: 'gptq'}
+01-01 05:53:17 L16 built in 273s bits hist {3: 118, 4: 138} method {3: 'gptq', 4: 'gptq'}
+01-01 05:57:52 L17 built in 274s bits hist {3: 125, 4: 129, 5: 2} method {3: 'gptq', 4: 'gptq', 5: 'gptq'}
+01-01 05:59:46 L18 built in 114s bits hist {3: 54, 4: 201, 5: 1} method {3: 'rtn', 4: 'rtn', 5: 'rtn'}
+01-01 06:01:43 L19 built in 116s bits hist {3: 83, 4: 173} method {3: 'rtn', 4: 'rtn'}

@@ -1,0 +1,30 @@
+{
+ "0": {
+  "corr_halves": 0.554631737377278,
+  "corr_interleaved": 0.9898206215197198,
+  "corr_vs_old_calib": 0.16612484207424952,
+  "bottom64_of_halfA_share_in_halfB": 0.11533457249070632,
+  "top32_share": 0.28627195836044245
+ },
+ "3": {
+  "corr_halves": 0.5871250235938247,
+  "corr_interleaved": 0.9979467279231684,
+  "corr_vs_old_calib": -0.011893308626111125,
+  "bottom64_of_halfA_share_in_halfB": 0.15934014869888477,
+  "top32_share": 0.3967957059206246
+ },
+ "5": {
+  "corr_halves": 0.3099609078407551,
+  "corr_interleaved": 0.996088832875024,
+  "corr_vs_old_calib": 0.18814723942245892,
+  "bottom64_of_halfA_share_in_halfB": 0.14895446096654275,
+  "top32_share": 0.3430267682870155
+ },
+ "8": {
+  "corr_halves": 0.1623164412389519,
+  "corr_interleaved": 0.9947506902032252,
+  "corr_vs_old_calib": 0.18523848899403403,
+  "bottom64_of_halfA_share_in_halfB": 0.1837592936802974,
+  "top32_share": 0.30634817362208383
+ }
+}

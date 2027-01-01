@@ -1,0 +1,70 @@
+00:58:35 ultrachat: 2560 docs 3,112,707 tok 376,556 tok/s
+00:58:42 ultrachat: 5120 docs 6,213,183 tok 402,433 tok/s
+00:58:49 ultrachat: 7680 docs 9,343,727 tok 410,857 tok/s
+00:59:00 ultrachat: 10240 docs 12,492,576 tok 372,932 tok/s
+00:59:08 ultrachat: 12800 docs 15,606,017 tok 379,459 tok/s
+00:59:15 ultrachat: 15360 docs 18,741,284 tok 385,306 tok/s
+00:59:23 ultrachat: 17920 docs 21,866,031 tok 388,732 tok/s
+00:59:31 ultrachat: 20480 docs 25,047,015 tok 391,774 tok/s
+00:59:38 ultrachat: 23040 docs 28,167,929 tok 396,620 tok/s
+00:59:43 ultrachat: 24576 docs 30,028,818 tok 393,692 tok/s
+00:59:44 done ultrachat {'docs': 24576, 'tokA': 26979401, 'tokB': 3049417, 'sec': 76}
+00:59:53 codefeedback: 5120 docs 3,118,726 tok 361,772 tok/s
+01:00:00 codefeedback: 10240 docs 6,307,126 tok 415,164 tok/s
+01:00:06 codefeedback: 15360 docs 9,428,322 tok 434,734 tok/s
+01:00:13 codefeedback: 22528 docs 12,551,275 tok 435,449 tok/s
+01:00:20 codefeedback: 28672 docs 15,553,394 tok 436,671 tok/s
+01:00:27 codefeedback: 34304 docs 18,558,864 tok 438,123 tok/s
+01:00:33 codefeedback: 37376 docs 20,234,078 tok 416,144 tok/s
+01:00:34 done codefeedback {'docs': 37376, 'tokA': 18233015, 'tokB': 2001063, 'sec': 49}
+01:00:40 codeparrot_py: 1536 docs 3,966,004 tok 672,762 tok/s
+01:00:45 codeparrot_py: 3072 docs 7,971,141 tok 742,277 tok/s
+01:00:50 codeparrot_py: 4608 docs 11,695,138 tok 764,904 tok/s
+01:00:54 codeparrot_py: 6144 docs 15,272,159 tok 772,700 tok/s
+01:00:59 codeparrot_py: 7680 docs 18,973,497 tok 777,225 tok/s
+01:01:02 codeparrot_py: 8192 docs 20,134,476 tok 735,542 tok/s
+01:01:03 done codeparrot_py {'docs': 8192, 'tokA': 18145763, 'tokB': 1988713, 'sec': 27}
+01:01:13 openr1_math: 6144 docs 3,060,058 tok 305,244 tok/s
+01:01:20 done openr1_math {'docs': 9374, 'tokA': 4242955, 'tokB': 463215, 'sec': 15}
+01:01:28 cosmopedia: 4608 docs 3,253,927 tok 440,171 tok/s
+01:01:33 cosmopedia: 9216 docs 6,530,332 tok 537,894 tok/s
+01:01:38 cosmopedia: 13824 docs 9,796,047 tok 565,872 tok/s
+01:01:43 cosmopedia: 18432 docs 13,034,058 tok 587,888 tok/s
+01:01:48 cosmopedia: 23040 docs 16,303,054 tok 600,237 tok/s
+01:01:53 cosmopedia: 27648 docs 19,580,584 tok 610,766 tok/s
+01:01:58 cosmopedia: 32256 docs 22,826,883 tok 617,521 tok/s
+01:02:03 cosmopedia: 36864 docs 26,098,670 tok 624,914 tok/s
+01:02:08 cosmopedia: 41472 docs 29,358,797 tok 630,345 tok/s
+01:02:12 cosmopedia: 46080 docs 32,622,628 tok 635,038 tok/s
+01:02:17 cosmopedia: 50688 docs 35,904,895 tok 638,778 tok/s
+01:02:22 cosmopedia: 55296 docs 39,200,149 tok 644,313 tok/s
+01:02:25 cosmopedia: 56832 docs 40,277,962 tok 628,598 tok/s
+01:02:27 done cosmopedia {'docs': 56832, 'tokA': 36251067, 'tokB': 4026895, 'sec': 64}
+01:02:35 fineweb_edu: 3072 docs 3,236,732 tok 457,018 tok/s
+01:02:40 fineweb_edu: 6144 docs 6,321,616 tok 516,388 tok/s
+01:02:45 fineweb_edu: 9216 docs 9,629,042 tok 567,583 tok/s
+01:02:50 fineweb_edu: 12288 docs 12,904,957 tok 585,662 tok/s
+01:02:55 fineweb_edu: 15360 docs 16,118,293 tok 596,114 tok/s
+01:03:00 fineweb_edu: 18432 docs 19,453,389 tok 604,211 tok/s
+01:03:05 fineweb_edu: 21504 docs 22,672,136 tok 609,557 tok/s
+01:03:10 fineweb_edu: 24576 docs 26,086,282 tok 617,750 tok/s
+01:03:15 fineweb_edu: 27648 docs 29,439,390 tok 623,916 tok/s
+01:03:20 fineweb_edu: 30720 docs 32,515,152 tok 624,373 tok/s
+01:03:25 fineweb_edu: 33792 docs 35,825,009 tok 625,116 tok/s
+01:03:30 fineweb_edu: 36864 docs 39,277,463 tok 630,760 tok/s
+01:03:35 fineweb_edu: 39936 docs 42,500,150 tok 635,678 tok/s
+01:03:39 fineweb_edu: 43008 docs 45,997,291 tok 644,158 tok/s
+01:03:44 fineweb_edu: 46080 docs 49,122,335 tok 648,261 tok/s
+01:03:48 fineweb_edu: 49152 docs 52,320,285 tok 651,292 tok/s
+01:03:53 fineweb_edu: 52224 docs 55,752,571 tok 654,693 tok/s
+01:03:58 fineweb_edu: 55296 docs 58,999,338 tok 655,847 tok/s
+01:04:03 fineweb_edu: 58368 docs 62,219,103 tok 657,960 tok/s
+01:04:07 fineweb_edu: 61440 docs 65,548,442 tok 661,494 tok/s
+01:04:12 fineweb_edu: 64512 docs 68,908,214 tok 664,416 tok/s
+01:04:16 fineweb_edu: 67584 docs 72,123,786 tok 665,141 tok/s
+01:04:21 fineweb_edu: 70656 docs 75,166,051 tok 665,943 tok/s
+01:04:25 fineweb_edu: 73728 docs 78,390,887 tok 667,608 tok/s
+01:04:29 fineweb_edu: 75264 docs 80,242,005 tok 661,466 tok/s
+01:04:31 done fineweb_edu {'docs': 75264, 'tokA': 72140999, 'tokB': 8101006, 'sec': 121}
+01:04:31 all done
+EXIT=0

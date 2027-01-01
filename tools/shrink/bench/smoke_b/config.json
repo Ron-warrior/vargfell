@@ -1,0 +1,33 @@
+{
+ "argv": [
+  "notes/shrink/bench/score.py",
+  "notes/shrink/bench/smoke_b",
+  "--streams",
+  "orig=",
+  "--select",
+  "mmlu_pro:4,arc_challenge:4,gsm8k:2",
+  "--layers",
+  "2",
+  "--batch-tokens",
+  "1"
+ ],
+ "streams": [
+  [
+   "orig",
+   {
+    "experts": "bf16",
+    "dense": "bf16",
+    "ple": "bf16",
+    "plekeep": null,
+    "emb": "bf16",
+    "head": "bf16",
+    "vocab": null
+   }
+  ]
+ ],
+ "select": {
+  "mmlu_pro": 4,
+  "arc_challenge": 4,
+  "gsm8k": 2
+ }
+}

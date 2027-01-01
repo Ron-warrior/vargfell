@@ -1,0 +1,24 @@
+ok mmlu_pro_test.parquet
+ok mmlu_pro_val.parquet
+ok arc_challenge_test.parquet
+ok gsm8k_test.parquet
+ok ultrachat_train_sft0.parquet
+ok codeparrot_valid0.parquet
+ok codefeedback0.parquet
+ok openr1_math0.parquet
+ok cosmopedia_v2_0.parquet
+ok fineweb_edu0.parquet
+total 4260126
+drwxr-xr-x 2 sandbox sandbox       4096 Jan  1 00:57 .
+drwxr-xr-x 5 sandbox sandbox       4096 Jan  1 00:56 ..
+-rw-r--r-- 1 sandbox sandbox     203808 Jan  1 00:56 arc_challenge_test.parquet
+-rw-r--r-- 1 sandbox sandbox  174121295 Jan  1 00:56 codefeedback0.parquet
+-rw-r--r-- 1 sandbox sandbox  181910137 Jan  1 00:56 codeparrot_valid0.parquet
+-rw-r--r-- 1 sandbox sandbox 1174424341 Jan  1 00:57 cosmopedia_v2_0.parquet
+-rw-r--r-- 1 sandbox sandbox 2369456837 Jan  1 00:59 fineweb_edu0.parquet
+-rw-r--r-- 1 sandbox sandbox     419088 Jan  1 00:56 gsm8k_test.parquet
+-rw-r--r-- 1 sandbox sandbox    4144185 Jan  1 00:56 mmlu_pro_test.parquet
+-rw-r--r-- 1 sandbox sandbox      42857 Jan  1 00:56 mmlu_pro_val.parquet
+-rw-r--r-- 1 sandbox sandbox  213636225 Jan  1 00:57 openr1_math0.parquet
+-rw-r--r-- 1 sandbox sandbox  243999189 Jan  1 00:56 ultrachat_train_sft0.parquet
+EXIT=0

@@ -1,0 +1,11 @@
+01:11:14 {'mmlu_pro': 1400, 'arc_challenge': 1172, 'gsm8k': 250} distinct PLE rows 2405169
+01:12:31 shard 16/128 76s
+01:13:45 shard 32/128 150s
+01:15:00 shard 48/128 225s
+01:16:16 shard 64/128 301s
+01:17:31 shard 80/128 376s
+01:18:45 shard 96/128 450s
+01:20:03 shard 112/128 528s
+01:21:16 shard 128/128 601s
+done 2405169 601s
+EXIT=0
